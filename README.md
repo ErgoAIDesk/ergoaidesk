@@ -14,6 +14,11 @@ Ini alat edukasi/skrining, **bukan** alat diagnosis dan tidak menggantikan penil
 - **Kalibrasi sudut kamera:** (a) penanda garis horizontal pada foto atau koreksi putaran numerik, yang memutar titik tubuh sebelum dihitung; (b) sensor orientasi ponsel (waterpass + peringatan) pada kamera langsung. Kemiringan ke atas/bawah tidak dapat dikoreksi dari foto; hanya ditandai.
 - **Peta keterlihatan bagian tubuh:** di halaman Analisis (langsung), di Hasil, dan di PDF. Setiap bagian ditandai jelas / kurang jelas / tidak terlihat / tidak dinilai pada tampak ini, lengkap dengan alasan (di luar bingkai, tertutup, keyakinan rendah, sisi jauh dari kamera, atau sudutnya tidak terlihat dari tampak itu) dan aspek yang terdampak.
 
+## Alamat publik (GitHub Pages)
+- Situs: **https://ergoaidesk.github.io/ergoaidesk/** (membuka `web/`). Berkas `index.html` + `.nojekyll` di akar repo mengalihkan ke `web/`, jadi berfungsi dengan pengaturan Pages **Deploy from a branch → main → / (root)** maupun **GitHub Actions**.
+- Dengan sumber **GitHub Actions**, aplikasi dilayani langsung di akar situs, dan versi service worker diganti hash commit sehingga aplikasi memuat ulang otomatis saat ada versi baru. Dengan sumber **branch**, pembaruan tetap tampil pada pembukaan berikutnya (berkas divalidasi ulang ke server), tetapi tanpa muat ulang otomatis.
+- Folder `web/` mandiri: dapat diunggah apa adanya ke hosting statis mana pun (Netlify, Cloudflare Pages, Firebase Hosting, atau server sendiri) selama memakai **HTTPS** (kamera mewajibkannya).
+
 ## Status jujur
 | Bagian | Status |
 |---|---|
