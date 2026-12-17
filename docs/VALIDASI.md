@@ -18,6 +18,10 @@
 - **Pengenalan tampak otomatis** adalah heuristik berbasis proporsi titik tubuh; belum divalidasi, tampak depan/serong tidak didukung (dilaporkan "belum dikenali"). Pengguna dapat menimpa per foto.
 - Hasil terhadap dua foto atas contoh: keduanya dikenali "atas" (keyakinan rendah/sedang); satu foto hanya terdeteksi setelah diputar internal sehingga nilainya "perkiraan".
 
+## Beranda 3D dan tema
+- Model 3D adalah ilustrasi; geometri sudutnya diuji unit (sudut yang dihitung dari titik sama dengan parameter). Panjang ruas, tinggi meja/monitor dan bentuk tubuh adalah nilai ilustratif, bukan antropometri terverifikasi.
+- Diuji di Chrome headless (desktop dan 390 px, mode gelap) dan pembaruan service worker di localhost. Kinerja pada ponsel kelas bawah dan kontras warna pada semua layar belum diuji; kombinasi teks utama dihitung ≥ 4,5:1 (putih di #1565ff 4,84:1).
+
 ## Yang BELUM diuji
 - **Akurasi sudut duduk tampak samping pada foto/video nyata.** Satu-satunya foto orang yang dipakai uji adalah foto setengah badan tampak depan; ia membuktikan model berjalan, bukan akurasi analisis duduk.
 - Perangkat nyata (ponsel Android/iOS), kamera nyata, performa FPS, dan baterai.

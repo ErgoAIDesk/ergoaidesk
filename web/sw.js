@@ -1,5 +1,7 @@
 // Service worker: cache cangkang aplikasi agar dapat dibuka tanpa jaringan. Tidak menyentuh /api/ dan tidak menyimpan gambar.
-const VERSION = "ergo-v2";
+// VERSION diganti otomatis dengan hash commit saat diterbitkan ke GitHub Pages (lihat .github/workflows/pages.yml),
+// sehingga setiap pembaruan membuat service worker baru yang menggantikan cache lama.
+const VERSION = "ergo-dev";
 const SHELL = ["./", "index.html", "css/app.css", "manifest.webmanifest", "icons/icon.svg", "js/main.js"];
 
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -15,7 +17,7 @@ self.addEventListener("fetch", (e) => {
     const hit = await cache.match(req);
     if (heavy && hit) return hit;                     // model & wasm: cache-first
     try {
-      const res = await fetch(req);
+      const res = await fetch(req, { cache: "no-cache" });   // selalu validasi ke server agar pembaruan Pages langsung terlihat
       if (res.ok) cache.put(req, res.clone());
       return res;
     } catch { if (hit) return hit; throw new Error("offline"); }   // lainnya: network-first

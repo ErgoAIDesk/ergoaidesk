@@ -481,3 +481,31 @@ test("sesi: hasil dipisah otomatis per tampak, foto gagal dicatat dengan alasan"
   assert.equal(s.asymmetry.lateral.state, "belum_dapat_dinilai");
   assert.equal(s.overall.sesuai + s.overall.perlu_diperhatikan + s.overall.belum_dapat_dinilai, lat.overall.sesuai + lat.overall.perlu_diperhatikan + lat.overall.belum_dapat_dinilai + sup.overall.sesuai + sup.overall.perlu_diperhatikan + sup.overall.belum_dapat_dinilai);
 });
+
+// ---- model 3D beranda (ilustrasi): geometri harus konsisten dengan sudut yang diatur
+import { buildBody, angleAt, makeCamera, statusOf, PRESETS, POSE_LIMITS } from "../web/js/ui/hero3d.js";
+test("hero3d: sudut sendi pada geometri sama dengan parameter", () => {
+  for (const key of Object.keys(PRESETS)) {
+    const p = PRESETS[key], b = buildBody(p), s = b.L;
+    assert.ok(Math.abs(angleAt(s.Sh, s.E, s.W) - p.elbow) < 0.01, `siku ${key}`);
+    assert.ok(Math.abs(angleAt(b.S, b.P, s.K) - p.hip) < 0.01, `pinggul ${key}`);
+    assert.ok(Math.abs(angleAt(s.hip, s.K, s.A) - p.knee) < 0.01, `lutut ${key}`);
+    const trunk = (Math.atan2(b.S[0] - b.P[0], b.S[1] - b.P[1]) * 180) / Math.PI;
+    assert.ok(Math.abs(trunk - p.trunk) < 0.01, `badan ${key}`);
+    const neck = (Math.atan2(b.H[0] - b.S[0], b.H[1] - b.S[1]) * 180) / Math.PI;
+    assert.ok(Math.abs(neck - p.neck) < 0.01, `kepala ${key}`);
+  }
+});
+test("hero3d: status mengikuti ambang aplikasi, preset 'seimbang' semuanya sesuai", () => {
+  for (const id of Object.keys(POSE_LIMITS)) assert.equal(statusOf(id, PRESETS.ideal[id]), "sesuai", id);
+  assert.equal(statusOf("trunk", 34), "perlu_diperhatikan");
+  assert.equal(statusOf("elbow", 148), "perlu_diperhatikan");
+  assert.equal(statusOf("hip", 72), "perlu_diperhatikan");
+});
+test("hero3d: kamera samping menaruh monitor di kanan; kamera atas menaruh monitor di bagian atas layar", () => {
+  const side = makeCamera({ yaw: 0, pitch: 0, scale: 1 }), mon = [94, 100, 0], head = buildBody(PRESETS.ideal).H;
+  assert.ok(side(mon).x > side(head).x);
+  const top = makeCamera({ yaw: 90, pitch: 90, scale: 1 });
+  assert.ok(top(mon).y < top(head).y, "monitor lebih atas pada layar (y kecil)");
+  assert.ok(top(head).z > top([head[0], 0, head[2]]).z, "titik lebih tinggi lebih dekat ke kamera atas");
+});

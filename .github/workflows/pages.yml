@@ -4,7 +4,7 @@ name: Terbitkan web ke GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", ".github/workflows/pages.yml"]   # setiap perubahan web/ otomatis terbit; APK memuat situs ini
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Stempel versi service worker dengan hash commit
+        run: sed -i "s/const VERSION = \"ergo-dev\"/const VERSION = \"ergo-${GITHUB_SHA::10}\"/" web/sw.js && grep -n "const VERSION" web/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

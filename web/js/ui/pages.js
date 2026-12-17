@@ -5,6 +5,7 @@ import { EDUCATION } from "../content/education.js";
 import { THRESHOLDS, SOURCES } from "../analysis/thresholds.js";
 import { listHistory, deleteResult, clearHistory, getSettings, setSettings, getToken, setToken, revokeConsent, getConsent, saveResult } from "../store.js";
 import { api } from "../api.js";
+import { Hero3D } from "./hero3d.js";
 
 const mark = (s) => (s === "sesuai" ? "✓" : s === "perlu_diperhatikan" ? "!" : "?");
 
@@ -22,17 +23,20 @@ export function HomeView() {
     ["Pergelangan tangan dan telapak kaki", "perkiraan, deteksi tangan/kaki kurang andal"],
     ["Jarak monitor, tinggi layar, kontak punggung", "tidak diukur dari gambar; diisi pengguna"]
   ];
-  return { el: h("section", { class: "view home" },
-    h("div", { class: "hero" },
+  const hero3d = Hero3D();
+  const pills = [["Tanpa akun", "user"], ["Diproses di perangkat", "shield"], ["Real-time atau foto", "camera"]];
+  const home = { el: h("section", { class: "view home" },
+    h("div", { class: "hero-panel" },
+      h("span", { class: "blob b1", "aria-hidden": "true" }), h("span", { class: "blob b2", "aria-hidden": "true" }), h("span", { class: "blob b3", "aria-hidden": "true" }),
       h("div", { class: "hero-text" },
         h("p", { class: "eyebrow" }, "Skrining awal ergonomi komputer"),
         h("h1", {}, "Lihat postur kerja Anda, langsung dari kamera."),
         h("p", { class: "lead" }, "Ergo AI Desk membaca titik tubuh Anda secara real-time atau dari foto, lalu menunjukkan sudut siku, lutut, punggung, dan kepala beserta saran penyesuaian."),
         h("div", { class: "controls" },
-          h("a", { class: "btn primary lg", href: "#/analisis" }, icon("camera", 20), h("span", {}, t("btn.start"))),
-          h("a", { class: "btn lg", href: "#/analisis" }, h("span", {}, t("btn.try")))),
-        h("p", { class: "muted small" }, "Tanpa akun. Kamera hanya diminta saat Anda menekan tombol.")),
-      h("div", { class: "hero-art", html: heroSvg() })),
+          h("a", { class: "btn cta lg", href: "#/analisis" }, icon("camera", 20), h("span", {}, t("btn.start"))),
+          h("a", { class: "btn glass lg", href: "#/analisis" }, h("span", {}, t("btn.try")))),
+        h("ul", { class: "pills" }, pills.map(([txt, ic]) => h("li", {}, icon(ic, 16), h("span", {}, txt))))),
+      h("div", { class: "hero-3d" }, hero3d.el)),
     h("div", { class: "grid3" },
       h("div", { class: "card" }, icon("shield", 22), h("h2", { class: "h3" }, "Privasi lebih dulu"), h("p", {}, t("privacy.short")), h("a", { href: "#/privasi" }, "Baca pemberitahuan privasi")),
       h("div", { class: "card" }, icon("info", 22), h("h2", { class: "h3" }, "Jujur soal batas"), h("p", {}, "Hasil berstatus “sesuai”, “perlu diperhatikan”, atau “belum dapat dinilai”. Bila tidak terlihat jelas, aplikasi tidak mengarang angka.")),
@@ -40,19 +44,18 @@ export function HomeView() {
     h("div", { class: "card" }, h("h2", { class: "h3" }, "Cara kerja"), h("ol", { class: "steps" }, steps.map(([n, a, b]) => h("li", {}, h("span", { class: "step-n", "aria-hidden": "true" }, n), h("div", {}, h("strong", {}, a), h("p", { class: "muted" }, b)))))),
     h("div", { class: "card" }, h("h2", { class: "h3" }, "Yang dianalisis dan seberapa dapat dipercaya"), h("ul", { class: "analyzed" }, analyzed.map(([a, b]) => h("li", {}, h("strong", {}, a), h("span", { class: "muted" }, ` — ${b}`))))),
     h("div", { class: "card warn-card" }, h("h2", { class: "h3" }, "Batasan analisis"), h("p", {}, t("disclaimer")))
-  ) };
+  ), destroy() { hero3d.destroy(); io?.disconnect(); } };
+  // animasi muncul saat digulir (tanpa JS atau dengan gerak dikurangi: langsung tampil)
+  let io = null;
+  const targets = [...home.el.querySelectorAll(".grid3 .card, .home > .card")];
+  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce && typeof IntersectionObserver === "function") {
+    targets.forEach((el, i) => { el.classList.add("reveal"); el.style.transitionDelay = `${(i % 3) * 80}ms`; });
+    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+    queueMicrotask(() => targets.forEach((el) => io.observe(el)));
+  }
+  return home;
 }
-function heroSvg() {
-  return `<svg viewBox="0 0 281 405" role="img" aria-label="Contoh kerangka tubuh duduk tampak samping dengan sudut siku dan lutut."><defs><radialGradient id="hg" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#14532d"/><stop offset=".4" stop-color="#0f3a3f"/><stop offset="1" stop-color="#0b1f33"/></radialGradient></defs>
-  <rect width="281" height="405" rx="16" fill="url(#hg)"/><rect x="32" y="40" width="230" height="350" rx="14" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-dasharray="7 5"/><rect x="33" y="19" width="74" height="22" rx="7" fill="#3b82f6"/><text x="70" y="34" fill="#fff" font-size="13" font-family="system-ui" text-anchor="middle" font-weight="600">Pekerja</text>
-  <line x1="32" y1="174" x2="262" y2="174" stroke="#22c55e" stroke-opacity=".6" stroke-dasharray="2 4"/>
-  <g stroke="#64748b" stroke-width="3" stroke-linecap="round" fill="none"><path d="M20 148l15 130h120M92 280v100M55 386h75M198 247h66M140 252h140"/></g>
-  <circle cx="98" cy="78" r="26" fill="rgba(34,197,94,.16)" stroke="#22c55e"/>
-  <g stroke="#22c55e" stroke-width="5" stroke-linecap="round" fill="none"><path d="M98 78l-4 40 -18 142 116 11"/><path d="M94 118l49 78 94 30"/><path d="M76 262l115 10 5 102"/></g>
-  <g fill="#fff" stroke="#0b1f33" stroke-width="2.5"><circle cx="98" cy="78" r="7"/><circle cx="94" cy="118" r="7"/><circle cx="94" cy="132" r="7"/><circle cx="143" cy="198" r="7"/><circle cx="237" cy="227" r="7"/><circle cx="76" cy="263" r="7"/><circle cx="191" cy="272" r="7"/><circle cx="196" cy="375" r="7"/></g>
-  <g font-family="system-ui" font-size="12" font-weight="600" fill="#fff"><rect x="150" y="165" width="54" height="20" rx="6" fill="#0b1f33" stroke="#22c55e"/><text x="177" y="179" text-anchor="middle">104° ✓</text><rect x="196" y="300" width="54" height="20" rx="6" fill="#0b1f33" stroke="#f59e0b"/><text x="223" y="314" text-anchor="middle">132° !</text></g></svg>`;
-}
-
 /* ------------------------------ Riwayat ------------------------------ */
 export function HistoryView(app) {
   const root = h("section", { class: "view history" });

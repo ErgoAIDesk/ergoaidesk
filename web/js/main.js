@@ -94,5 +94,21 @@ renderShell();
 route();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !location.search.includes("nosw")) {
-  navigator.serviceWorker.register("./sw.js").catch(() => { /* PWA opsional */ });
+  // Pembaruan otomatis: periksa versi baru saat aplikasi dibuka/kembali ke depan; bila service worker baru mengambil alih,
+  // muat ulang sekali pada layar yang aman (bukan saat analisis/hasil sedang terbuka, agar pekerjaan tidak hilang).
+  const hadController = !!navigator.serviceWorker.controller;
+  let updateReady = false;
+  const safeRoute = () => !/^#\/(analisis|hasil|sesi)/.test(location.hash);
+  const applyUpdate = () => { if (updateReady && safeRoute()) location.reload(); };
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || updateReady) return;
+    updateReady = true;
+    if (safeRoute()) location.reload(); else toast("Versi baru siap. Akan dimuat saat Anda berpindah halaman.", "info");
+  });
+  window.addEventListener("hashchange", applyUpdate);
+  navigator.serviceWorker.register("./sw.js").then((reg) => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+    setInterval(check, 30 * 60 * 1000);
+  }).catch(() => { /* PWA opsional */ });
 }

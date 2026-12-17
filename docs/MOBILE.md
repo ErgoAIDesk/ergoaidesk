@@ -11,6 +11,7 @@ Sajikan `web/` lewat **https** (kamera mewajibkan konteks aman). Di Chrome Andro
 `mobile/capacitor.config.json` memakai `server.url = https://ergoaidesk.github.io/ergoaidesk/`: APK hanya cangkang yang memuat situs GitHub Pages. Akibatnya:
 - **Perbaikan pada `web/`**: `git push` → alur "Terbitkan web ke GitHub Pages" → semua APK terpasang memuat versi baru pada pembukaan berikutnya. Tidak perlu membangun atau memasang ulang APK.
 - **APK dibangun sekali**: Actions → "Bangun APK Android" → Run workflow. Hasilnya muncul di Releases (`apk-terbaru`) dan sebagai artifact. Alur ini juga berjalan otomatis bila folder `mobile/` berubah (mis. izin, ikon, versi), bukan saat `web/` berubah.
+- **Tema dan beranda 3D ikut otomatis** karena APK memuat situs yang sama (ikon peluncur APK baru berubah setelah APK dibangun ulang).
 - **Offline**: setelah sekali berhasil dibuka, service worker menyimpan cangkang dan model pose (cache-first) sehingga aplikasi dapat dibuka tanpa jaringan. Pembukaan pertama wajib online; bila gagal, tampil `mobile/fallback/offline.html`.
 - **Dengan mesin lokal**: `cd mobile && npm install && npm run add:android && npm run build:apk` (butuh Node 24, JDK 21, Android SDK).
 

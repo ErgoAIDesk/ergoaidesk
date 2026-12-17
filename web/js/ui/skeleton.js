@@ -3,11 +3,11 @@
 import { LM, BONES, JOINTS } from "../pose/landmarks.js";
 import { angle3, axisDiff, dirDeg } from "../analysis/geometry.js";
 
-const COLORS = { bone: "#22c55e", boneAttn: "#f59e0b", boneNA: "#94a3b8", joint: "#ffffff", ring: "#0b1f33", box: "#3b82f6", eye: "rgba(34,197,94,.65)" };
+const COLORS = { bone: "#22c55e", boneAttn: "#f59e0b", boneNA: "#94a3b8", joint: "#ffffff", ring: "#0a2a6b", box: "#38bdf8", eye: "rgba(34,197,94,.65)" };
 
 export function paintBackground(ctx, W, H) {
   const g = ctx.createRadialGradient(W * 0.5, H * 0.5, H * 0.05, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
-  g.addColorStop(0, "#14532d"); g.addColorStop(0.35, "#0f3a3f"); g.addColorStop(1, "#0b1f33");
+  g.addColorStop(0, "#1457f5"); g.addColorStop(0.45, "#0e3fb0"); g.addColorStop(1, "#071a4a");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "rgba(255,255,255,.04)"; ctx.lineWidth = 1;
   const step = Math.round(Math.min(W, H) / 12);
