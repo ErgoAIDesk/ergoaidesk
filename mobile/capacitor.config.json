@@ -1,0 +1,11 @@
+{
+  "appId": "id.ergoaidesk.app",
+  "appName": "Ergo AI Desk",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "always" }
+}

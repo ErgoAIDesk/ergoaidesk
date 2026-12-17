@@ -1,0 +1,60 @@
+# Ergo AI Desk
+
+Skrining awal ergonomi workstation untuk pengguna komputer. Kamera dari samping atau foto unggahan → titik tubuh (MediaPipe BlazePose, berjalan **di perangkat**) →
+kerangka dinamis yang mengikuti gerakan + sudut siku, pinggul, lutut, leher, batang tubuh, dsb. → status berbasis rentang yang dapat dikonfigurasi, dengan alasan dan tingkat keyakinan.
+Ini alat edukasi/skrining, **bukan** alat diagnosis dan tidak menggantikan penilaian ergonom/K3.
+
+## Dua tampak foto
+- **Tampak samping (lateral):** sudut siku, pinggul, lutut, kemiringan badan, kepala, lengan atas/bawah, pergelangan, paha, betis, kaki pada satu sisi tubuh.
+- **Tampak atas (superior):** putaran garis bahu terhadap sumbu kamera, putaran kepala terhadap bahu, dan lengan atas mengembang ke samping. Sudut pada bidang vertikal (siku, pinggul, lutut) **tidak dapat** dinilai dari atas dan dinyatakan demikian.
+- **Peta keterlihatan bagian tubuh:** di halaman Analisis (langsung), di Hasil, dan di PDF. Setiap bagian ditandai jelas / kurang jelas / tidak terlihat / tidak dinilai pada tampak ini, lengkap dengan alasan (di luar bingkai, tertutup, keyakinan rendah, sisi jauh dari kamera, atau sudutnya tidak terlihat dari tampak itu) dan aspek yang terdampak.
+
+## Status jujur
+| Bagian | Status |
+|---|---|
+| Web app (kamera real-time, unggah foto, hasil, riwayat, PDF, edukasi, profil) | Dibangun, diuji headless Chrome (model sungguhan di foto; kamera palsu) |
+| Logika sudut/status + tampak atas + peta keterlihatan | 31 uji unit lolos |
+| Backend FastAPI (auth, sesi, PDF, hapus akun, tampak + keterlihatan, migrasi kolom) | 16 uji pytest; uji integrasi UI sebelum fitur tampak atas |
+| Tampak atas pada orang nyata dari kamera di atas | **Belum diuji**: tidak ada foto atas nyata; model pose tidak dilatih khusus untuk tampak atas; rentangnya nilai awal tanpa sumber |
+| Akurasi sudut duduk dari samping pada foto/orang nyata | **Belum divalidasi** (lihat `docs/VALIDASI.md`) |
+| APK/AAB/IPA | **Belum dibangun**; pembungkus Capacitor + panduan ada (`docs/MOBILE.md`) |
+| Docker / docker-compose | **Belum diuji** |
+| Ambang ergonomi | Nilai awal; siku/paha-badan merujuk OSHA, sisanya belum diverifikasi dan belum ditinjau ahli |
+| Bahasa Inggris | Sebagian |
+
+## Menjalankan (lokal)
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --port 8000          # lalu buka http://localhost:8000
+```
+Kamera hanya jalan di `localhost` atau HTTPS. Tanpa backend (hanya front-end): `cd web && python3 -m http.server 8080`.
+Tidak punya kamera/sedang uji? Pilih **Mode simulasi** di halaman Analisis (data berlabel SIMULASI).
+
+Produksi: atur `ENV=production`, `SECRET_KEY` (≥32 karakter acak), `DATABASE_URL` (PostgreSQL), `CORS_ORIGINS`; pasang di belakang HTTPS. Lihat `.env.example`, `db/schema.sql`, `docker-compose.yml`.
+
+## Tes
+```bash
+npm test                      # 31 uji logika analisis (Node ≥ 20)
+cd backend && python3 -m pytest -q   # 16 uji API
+```
+
+## Struktur
+```
+web/        PWA tanpa build (ES modules); analysis/ = logika, pose/ = penyedia model, ui/ = tampilan; vendor/ = model MediaPipe lokal
+backend/    FastAPI + SQLAlchemy (app/, tests/)
+mobile/     pembungkus Capacitor (APK/IPA)
+db/         skema PostgreSQL
+docs/       PRODUK, ARSITEKTUR, API, PRIVASI, VALIDASI, MOBILE
+```
+
+## Mengubah hal penting
+- **Ambang/rentang:** `web/js/analysis/thresholds.js` (naikkan `version`, isi `reviewStatus` setelah ditinjau ahli).
+- **Ganti model pose:** buat `PoseProvider` baru (`docs/ARSITEKTUR.md`).
+- **Teks edukasi/rekomendasi:** `web/js/content/education.js`, `web/js/analysis/recommendations.js`.
+
+## Aturan produk yang ditegakkan di kode
+Jarak monitor dan kontak punggung tidak pernah disimpulkan dari gambar; nilai yang tak terdeteksi tidak diisi; leher/pergelangan/kaki dibatasi "perkiraan";
+tidak ada label mutlak aman/tidak aman; foto tidak disimpan/dikirim/dipakai melatih; data demo selalu berlabel; tanpa rahasia di front-end.
+
+Lisensi model: MediaPipe (Apache-2.0). Tentukan lisensi proyek sendiri sebelum distribusi.

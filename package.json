@@ -1,0 +1,12 @@
+{
+  "name": "ergo-ai-desk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ergo AI Desk — skrining awal kesesuaian workstation dengan pose estimation.",
+  "scripts": {
+    "test": "node --test tests/analysis.test.mjs",
+    "serve": "python3 -m http.server 8080 --directory web",
+    "sync:mobile": "node mobile/sync-web.mjs"
+  }
+}

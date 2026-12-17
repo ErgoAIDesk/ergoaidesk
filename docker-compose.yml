@@ -1,0 +1,19 @@
+# Catatan: belum diuji pada pengembangan awal. Salin .env.example ke .env dan isi nilainya.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ergo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: ergo
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ergo"], interval: 5s, retries: 10 }
+  app:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      DATABASE_URL: postgresql+psycopg://ergo:${POSTGRES_PASSWORD}@db:5432/ergo
+      SECRET_KEY: ${SECRET_KEY:?isi SECRET_KEY (min. 32 karakter) di .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8000:8000"]
+volumes: { pgdata: {} }
