@@ -1,0 +1,62 @@
+# Membangun APK Android (debug) yang memuat situs GitHub Pages (alur A: APK cukup dibangun sekali; perbaikan web tersinkron otomatis lewat Pages).
+# Dipicu manual (Actions > "Bangun APK Android" > Run workflow) atau saat folder mobile/ berubah (perubahan bagian native).
+# Perubahan pada web/ TIDAK memicu build ini; cukup alur "Terbitkan web ke GitHub Pages".
+# Catatan: APK debug ditandatangani kunci debug sementara milik runner; setiap build memiliki tanda tangan berbeda sehingga
+# pembaruan di atas instalasi lama gagal (hapus aplikasi lama lebih dahulu). Untuk tanda tangan tetap, tambahkan keystore lewat Secrets.
+name: Bangun APK Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/apk.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Pasang dependensi
+        run: npm install --no-audit --no-fund
+      - name: Siapkan platform Android
+        run: |
+          node sync-web.mjs
+          npx cap add android
+          node patch-android.mjs
+          npx cap sync android
+      - name: Terima lisensi dan pasang SDK Android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" || true
+      - name: Bangun APK debug
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Ganti nama APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ErgoAIDesk-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ErgoAIDesk-debug-apk
+          path: mobile/ErgoAIDesk-debug.apk
+          retention-days: 30
+      - name: Terbitkan ke Releases (tautan tetap apk-terbaru)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-terbaru --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create apk-terbaru ErgoAIDesk-debug.apk --repo "$GITHUB_REPOSITORY" \
+            --title "APK Android terbaru (debug)" \
+            --notes "APK debug yang memuat https://ergoaidesk.github.io/ergoaidesk/. Belum diuji pada perangkat nyata. Dibangun dari commit $GITHUB_SHA."
