@@ -5,8 +5,9 @@ import { getSettings, getConsent, giveConsent } from "./store.js";
 import { HomeView, HistoryView, EducationView, ProfileView, PrivacyView } from "./ui/pages.js";
 import { AnalysisView } from "./ui/analysis-view.js";
 import { ResultView } from "./ui/result-view.js";
+import { SessionView } from "./ui/session-view.js";
 
-let pending = null, current = null;
+let pending = null, pendingSession = null, current = null;
 const mainEl = document.getElementById("main");
 const navEl = document.getElementById("nav");
 
@@ -16,6 +17,8 @@ export const app = {
   navigate: (hash) => { if (location.hash === hash) route(); else location.hash = hash; },
   setPending: (r) => { pending = r; },
   getPending: () => pending,
+  setPendingSession: (s) => { pendingSession = s; },
+  getPendingSession: () => pendingSession,
   clearPendingIfSaved: (id) => { if (pending?.id === id) pending = { ...pending }; },
   rerender: () => { renderShell(); route(); },
   applyTheme,
@@ -55,6 +58,7 @@ const ROUTES = [
   [/^#\/?$|^$/, () => HomeView(app), "Beranda"],
   [/^#\/analisis$/, () => AnalysisView(app), "Analisis"],
   [/^#\/hasil\/([\w-]+)$/, (m) => ResultView(app, m[1]), "Hasil"],
+  [/^#\/sesi\/([\w-]+)$/, (m) => SessionView(app, m[1]), "Sesi"],
   [/^#\/riwayat$/, () => HistoryView(app), "Riwayat"],
   [/^#\/edukasi$/, () => EducationView(app), "Edukasi"],
   [/^#\/profil$/, () => ProfileView(app), "Profil"],
@@ -76,7 +80,7 @@ function route() {
     mainEl.append(h("div", { class: "card empty" }, h("h1", {}, "Terjadi kesalahan"), h("p", {}, "Halaman gagal ditampilkan. Muat ulang aplikasi."), h("pre", { class: "small" }, String(e.message))));
   }
   document.title = `${hit[2]} · Ergo AI Desk`;
-  const base = hash.startsWith("#/hasil") ? "#/analisis" : hash === "" ? "#/" : hash;
+  const base = hash.startsWith("#/hasil") || hash.startsWith("#/sesi") ? "#/analisis" : hash === "" ? "#/" : hash;
   navEl.querySelectorAll(".nav-item").forEach((a) => { const on = a.dataset.href === base; a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   window.scrollTo(0, 0);
   mainEl.focus({ preventScroll: true });

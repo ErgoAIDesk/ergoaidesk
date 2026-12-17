@@ -4,7 +4,7 @@ export default {
   "nav.home": "Home", "nav.analysis": "Analyze", "nav.history": "History", "nav.education": "Learn", "nav.profile": "Profile",
   "status.sesuai": "Within range", "status.perlu_diperhatikan": "Needs attention", "status.belum_dapat_dinilai": "Cannot be assessed",
   "basis.terdeteksi": "Detected", "basis.perkiraan": "Estimated", "basis.dilaporkan": "User-reported", "basis.tidak_dapat_dinilai": "Not assessable",
-  "q.light": "Lighting", "q.stability": "Stability", "q.distance": "Camera distance", "q.body": "Body visible", "q.view": "Camera angle",
+  "q.light": "Lighting", "q.stability": "Stability", "q.distance": "Camera distance", "q.body": "Body visible", "q.view": "Camera angle", "q.calib": "Camera tilt",
   "q.baik": "Good", "q.perlu": "Needs work", "q.buruk": "Not met", "q.na": "—",
   "btn.start": "Start analysis", "btn.try": "Try without an account", "btn.camera": "Start camera", "btn.upload": "Upload photo", "btn.capture": "Capture result (3 s)",
   "btn.retry": "Retry", "btn.stop": "Stop camera", "btn.save": "Save result", "btn.print": "Print / save PDF", "btn.delete": "Delete",

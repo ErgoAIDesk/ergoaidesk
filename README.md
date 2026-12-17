@@ -7,13 +7,16 @@ Ini alat edukasi/skrining, **bukan** alat diagnosis dan tidak menggantikan penil
 ## Dua tampak foto
 - **Tampak samping (lateral):** sudut siku, pinggul, lutut, kemiringan badan, kepala, lengan atas/bawah, pergelangan, paha, betis, kaki pada satu sisi tubuh.
 - **Tampak atas (superior):** putaran garis bahu terhadap sumbu kamera, putaran kepala terhadap bahu, dan lengan atas mengembang ke samping. Sudut pada bidang vertikal (siku, pinggul, lutut) **tidak dapat** dinilai dari atas dan dinyatakan demikian.
+- **Banyak foto sekaligus + tampak otomatis:** pilih beberapa foto di halaman Analisis (maks. 12). Aplikasi menebak tampak tiap foto (heuristik), Anda dapat mengubahnya per foto, lalu "Analisis semua foto" membuka ringkasan sesi yang **memisahkan hasil tampak samping dan tampak atas**. Sesi dapat disimpan ke Riwayat (`#/sesi/<id>`).
+- **Asimetri kiri–kanan:** dalam satu foto atas (lengan mengembang, jarak siku, posisi tangan, pergeseran kepala) dan antar-foto samping kiri vs kanan. Selalu berstatus perkiraan.
+- **Kalibrasi sudut kamera:** (a) penanda garis horizontal pada foto atau koreksi putaran numerik, yang memutar titik tubuh sebelum dihitung; (b) sensor orientasi ponsel (waterpass + peringatan) pada kamera langsung. Kemiringan ke atas/bawah tidak dapat dikoreksi dari foto; hanya ditandai.
 - **Peta keterlihatan bagian tubuh:** di halaman Analisis (langsung), di Hasil, dan di PDF. Setiap bagian ditandai jelas / kurang jelas / tidak terlihat / tidak dinilai pada tampak ini, lengkap dengan alasan (di luar bingkai, tertutup, keyakinan rendah, sisi jauh dari kamera, atau sudutnya tidak terlihat dari tampak itu) dan aspek yang terdampak.
 
 ## Status jujur
 | Bagian | Status |
 |---|---|
 | Web app (kamera real-time, unggah foto, hasil, riwayat, PDF, edukasi, profil) | Dibangun, diuji headless Chrome (model sungguhan di foto; kamera palsu) |
-| Logika sudut/status + tampak atas + peta keterlihatan | 31 uji unit lolos |
+| Logika sudut/status + tampak atas + peta keterlihatan | 41 uji unit lolos |
 | Backend FastAPI (auth, sesi, PDF, hapus akun, tampak + keterlihatan, migrasi kolom) | 16 uji pytest; uji integrasi UI sebelum fitur tampak atas |
 | Tampak atas pada orang nyata dari kamera di atas | **Belum diuji**: tidak ada foto atas nyata; model pose tidak dilatih khusus untuk tampak atas; rentangnya nilai awal tanpa sumber |
 | Akurasi sudut duduk dari samping pada foto/orang nyata | **Belum divalidasi** (lihat `docs/VALIDASI.md`) |
@@ -35,7 +38,7 @@ Produksi: atur `ENV=production`, `SECRET_KEY` (≥32 karakter acak), `DATABASE_U
 
 ## Tes
 ```bash
-npm test                      # 31 uji logika analisis (Node ≥ 20)
+npm test                      # 41 uji logika analisis (Node ≥ 20)
 cd backend && python3 -m pytest -q   # 16 uji API
 ```
 

@@ -16,6 +16,9 @@
 Pengguna memilih **tampak samping** atau **tampak atas** pada halaman Analisis. Tiap tampak punya aspek, panduan posisi kamera, dan gerbang kualitas sendiri.
 Bagian tubuh yang tidak dapat dianalisis dijelaskan alasannya: di luar/terpotong bingkai, kemungkinan tertutup atau keyakinan rendah, sisi jauh dari kamera (hanya satu sisi dinilai dari samping), atau memang tidak dapat dinilai dari tampak itu (mis. sudut siku dari atas). Keterangan tampil langsung saat analisis, di Hasil, dan di PDF.
 
+## Banyak foto, kalibrasi, asimetri
+Unggah beberapa foto sekaligus; tampak dikenali otomatis dan dapat dikoreksi per foto. Hasil sesi dipisahkan per tampak. Asimetri kiri–kanan dinilai dalam satu foto atas dan antar-foto samping. Kalibrasi sudut kamera lewat penanda garis/koreksi putaran (foto) atau sensor ponsel (kamera langsung). Semua berstatus perkiraan dan belum divalidasi (lihat `VALIDASI.md`).
+
 ## Peta halaman
 `#/` Beranda · `#/analisis` Analisis (kamera/unggah, panduan posisi, kualitas, nilai sementara, data tambahan) · `#/hasil/<id|baru>` Hasil ·
 `#/riwayat` Riwayat (daftar, perbandingan 2 sesi, hapus) · `#/edukasi` Edukasi · `#/profil` Profil (akun, pengaturan, hapus akun) · `#/privasi` Pemberitahuan privasi.

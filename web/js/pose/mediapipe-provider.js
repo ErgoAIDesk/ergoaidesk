@@ -69,7 +69,7 @@ export class MediaPipePoseProvider {
     if (lm) return pack(lm);
     // Foto atas dari belakang sering tidak terdeteksi pada orientasi asli karena model mengharapkan orang tegak.
     // Untuk FOTO UNGGAHAN tampak atas, coba memutar gambar (180°, lalu 90°) dan kembalikan koordinat ke orientasi asli.
-    if (!(isStatic && view === "superior") || typeof document === "undefined") return null;
+    if (!(isStatic && (view === "superior" || view === "auto")) || typeof document === "undefined") return null;
     try {
       this.pose.setOptions({ minDetectionConfidence: 0.3 });
       for (const deg of [180, 90, 270]) {

@@ -72,13 +72,14 @@ export function HistoryView(app) {
         h("button", { class: "btn primary", type: "button", disabled: selected.size !== 2, onclick: () => compare(all) }, icon("compare", 18), h("span", {}, selected.size === 2 ? "Bandingkan 2 sesi" : `Pilih 2 sesi (${selected.size}/2)`)),
         h("button", { class: "btn danger ghost", type: "button", onclick: onClear }, icon("trash", 18), h("span", {}, "Hapus semua riwayat di perangkat"))) : null,
       h("ul", { class: "hlist" }, all.map((r) => h("li", { class: "hitem" },
-        h("label", { class: "check" }, h("input", { type: "checkbox", checked: selected.has(r.id), "aria-label": `Pilih sesi ${fmtDate(r.createdAt)}`,
+        r.kind === "session" ? h("span", { class: "check", "aria-hidden": "true" }) : h("label", { class: "check" }, h("input", { type: "checkbox", checked: selected.has(r.id), "aria-label": `Pilih sesi ${fmtDate(r.createdAt)}`,
           onchange: (e) => { if (e.target.checked) { if (selected.size >= 2) { e.target.checked = false; toast("Maksimal dua sesi."); return; } selected.add(r.id); } else selected.delete(r.id); render(); } })),
-        h("a", { class: "hmain", href: r.serverOnly ? "#/riwayat" : `#/hasil/${r.id}`, onclick: r.serverOnly ? (e) => { e.preventDefault(); openServer(r); } : null },
+        h("a", { class: "hmain", href: r.serverOnly ? "#/riwayat" : r.kind === "session" ? `#/sesi/${r.id}` : `#/hasil/${r.id}`, onclick: r.serverOnly ? (e) => { e.preventDefault(); openServer(r); } : null },
           h("strong", {}, fmtDate(r.createdAt)),
           h("span", { class: "muted small" }, `${r.source === "camera" ? "Kamera" : r.source === "upload" ? "Foto" : "Simulasi"}${r.serverOnly ? " · di akun" : r.serverId ? " · tersinkron" : " · di perangkat"}`),
           r.isDemo ? h("span", { class: "chip demo" }, "SIMULASI") : null,
-          h("span", { class: "chip" }, r.view === "superior" ? "Tampak atas" : "Tampak samping")),
+          r.kind === "session" ? h("span", { class: "chip" }, `Sesi ${(r.groups?.lateral?.length ?? 0) + (r.groups?.superior?.length ?? 0)} foto: ${r.groups?.lateral?.length ?? 0} samping, ${r.groups?.superior?.length ?? 0} atas`)
+            : h("span", { class: "chip" }, r.view === "superior" ? "Tampak atas" : "Tampak samping")),
         h("div", { class: "hchips" }, ["sesuai", "perlu_diperhatikan", "belum_dapat_dinilai"].map((s) => h("span", { class: `chip st-${s}`, title: t(`status.${s}`) }, `${mark(s)} ${r.overall?.[s] ?? 0}`))),
         h("button", { class: "btn ghost icon-only", type: "button", "aria-label": `Hapus sesi ${fmtDate(r.createdAt)}`, onclick: () => onDelete(r) }, icon("trash", 18)))))
     );

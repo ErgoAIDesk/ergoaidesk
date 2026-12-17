@@ -4,7 +4,7 @@
 // Ubah berkas ini (atau muat konfigurasi dari server) tanpa menyentuh logika analisis.
 
 export const THRESHOLDS = {
-  version: "2026.12-awal-2",
+  version: "2026.12-awal-3",
   reviewStatus: "belum ditinjau ahli",
 
   // Kepercayaan deteksi titik tubuh (visibility 0..1 dari model pose).
@@ -68,6 +68,15 @@ export const THRESHOLDS = {
                basis: "Nilai awal (belum diverifikasi): selisih sudut garis telinga dan garis bahu. Titik telinga dari atas kurang andal, sehingga paling tinggi 'perkiraan'.", verified: false },
     upperarm_flare:{ label: "Lengan atas mengembang ke samping", ok: [0, 30], unit: "°", cap: "perkiraan", view: "superior",
                basis: "Nilai awal (belum diverifikasi): sudut lengan atas terhadap garis tegak lurus bahu (0° = sejajar badan, 90° = lurus ke samping). OSHA: siku dekat dengan badan, tanpa angka.", verified: false },
+    // ---- Asimetri kiri–kanan (tampak atas, dalam satu foto). Nilai awal, belum diverifikasi pada sumber.
+    asym_flare:{ label: "Asimetri lengan atas kiri–kanan", ok: [0, 10], unit: "°", cap: "perkiraan", view: "superior", kind: "asimetri",
+               basis: "Nilai awal (belum diverifikasi): selisih sudut lengan atas kiri dan kanan terhadap tegak lurus bahu.", verified: false },
+    asym_elbow:{ label: "Asimetri jarak siku dari garis tengah", ok: [0, 12], unit: "%", cap: "perkiraan", view: "superior", kind: "asimetri",
+               basis: "Nilai awal (belum diverifikasi): selisih jarak siku kiri dan kanan dari titik tengah bahu, dalam persen lebar bahu.", verified: false },
+    asym_wrist:{ label: "Asimetri posisi tangan kiri–kanan", ok: [0, 15], unit: "%", cap: "perkiraan", view: "superior", kind: "asimetri",
+               basis: "Nilai awal (belum diverifikasi): selisih jarak pergelangan kiri dan kanan dari titik tengah bahu, dalam persen lebar bahu. Tangan bisa memang berbeda tugas (mis. mouse di satu sisi).", verified: false },
+    head_shift:{ label: "Pergeseran kepala ke satu sisi", ok: [0, 10], unit: "%", cap: "perkiraan", view: "superior", kind: "asimetri",
+               basis: "Nilai awal (belum diverifikasi): jarak titik tengah telinga dari titik tengah bahu, dalam persen lebar bahu.", verified: false },
     distance:{ label: "Jarak pandang ke monitor (diisi pengguna)", ok: [50, 100], unit: "cm", cap: null,
                basis: "Rentang awal umum; angka sumber belum diverifikasi pada proyek ini. Jarak tidak dapat diukur dari satu gambar tanpa kalibrasi.", verified: false }
   },
@@ -80,8 +89,11 @@ export const THRESHOLDS = {
   orders: {
     lateral: ["elbow", "hip", "knee", "trunk", "neck", "upperarm", "forearm", "wrist", "thigh", "shin", "foot",
               "back_contact", "distance", "monitor_height", "foot_support"],
-    superior: ["sh_rot", "neck_rot", "upperarm_flare", "back_contact", "distance", "monitor_height", "foot_support"]
+    superior: ["sh_rot", "neck_rot", "upperarm_flare", "asym_flare", "asym_elbow", "asym_wrist", "head_shift", "back_contact", "distance", "monitor_height", "foot_support"]
   },
+  // Asimetri antar-foto tampak samping (sisi kiri vs kanan): metrik yang dibandingkan dan batas selisih awal (derajat).
+  lateralAsymmetry: { ids: ["elbow", "hip", "knee", "upperarm", "forearm", "thigh", "shin"], okDiff: 10,
+    basis: "Nilai awal (belum diverifikasi). Dua foto diambil pada saat berbeda, sehingga selisih dapat berasal dari perubahan postur, bukan hanya asimetri tubuh." },
   // Metrik yang ditampilkan pada panel "nilai sementara" per tampak
   liveIds: {
     lateral: ["elbow", "hip", "knee", "trunk", "neck", "upperarm", "forearm", "thigh", "shin"],

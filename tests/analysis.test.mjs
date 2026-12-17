@@ -173,17 +173,16 @@ import { viewStateOf } from "../web/js/analysis/ergonomics.js";
 
 const rad = (d) => (d * Math.PI) / 180;
 // Orang dari atas, menghadap ke ATAS gambar. rot = putaran garis bahu, yaw = putaran kepala terhadap bahu, flare = lengan atas mengembang.
-function overhead({ rot = 0, yaw = 0, flare = 15, vis = 0.95, armLen = 90, hipsVisible = true } = {}) {
+function overhead({ rot = 0, yaw = 0, flare = 15, flareR = flare, vis = 0.95, armLen = 90, hipsVisible = true, headShift = 0 } = {}) {
   const L = blank();
   const c = { x: 320, y: 300 }, half = 100;
   const u = { x: Math.cos(rad(rot)), y: Math.sin(rad(rot)) };       // dari bahu kiri ke kanan
   const n = { x: -Math.sin(rad(rot)), y: Math.cos(rad(rot)) };      // tegak lurus (ke "bawah")
   const lS = { x: c.x - u.x * half, y: c.y - u.y * half }, rS = { x: c.x + u.x * half, y: c.y + u.y * half };
-  const f = rad(flare);
-  const arm = (sh, sign) => ({ x: sh.x + armLen * (-n.x * Math.cos(f) + sign * u.x * Math.sin(f)), y: sh.y + armLen * (-n.y * Math.cos(f) + sign * u.y * Math.sin(f)) });
-  const lE = arm(lS, -1), rE = arm(rS, 1);
+  const arm = (sh, sign, fd) => { const f = rad(fd); return { x: sh.x + armLen * (-n.x * Math.cos(f) + sign * u.x * Math.sin(f)), y: sh.y + armLen * (-n.y * Math.cos(f) + sign * u.y * Math.sin(f)) }; };
+  const lE = arm(lS, -1, flare), rE = arm(rS, 1, flareR);
   const v = { x: Math.cos(rad(rot + yaw)), y: Math.sin(rad(rot + yaw)) };
-  const head = { x: c.x - n.x * 10, y: c.y - n.y * 10 };
+  const head = { x: c.x - n.x * 10 + u.x * headShift, y: c.y - n.y * 10 + u.y * headShift };
   set(L, 0, head.x - n.x * 35, head.y - n.y * 35, vis);
   set(L, 7, head.x - v.x * 45, head.y - v.y * 45, vis); set(L, 8, head.x + v.x * 45, head.y + v.y * 45, vis);
   set(L, 11, lS.x, lS.y, vis); set(L, 12, rS.x, rS.y, vis);
@@ -204,7 +203,7 @@ test("superior: putaran bahu, kepala, dan lengan terukur sesuai sudut sintetis",
 
 test("superior: evaluasi hanya memuat aspek tampak atas, status mengikuti rentang awal", () => {
   const ok = evaluate(measure(overhead({ rot: 5, yaw: 8, flare: 15 }), "superior"));
-  assert.deepEqual(ok.map((x) => x.id), ["sh_rot", "neck_rot", "upperarm_flare", "back_contact", "distance", "monitor_height", "foot_support"]);
+  assert.deepEqual(ok.map((x) => x.id), ["sh_rot", "neck_rot", "upperarm_flare", "asym_flare", "asym_elbow", "asym_wrist", "head_shift", "back_contact", "distance", "monitor_height", "foot_support"]);
   assert.equal(ok.find((x) => x.id === "sh_rot").status, "sesuai");
   const bad = evaluate(measure(overhead({ rot: 35, yaw: 8, flare: 60 }), "superior"));
   const rot = bad.find((x) => x.id === "sh_rot");
@@ -301,7 +300,7 @@ test("cakupan: keyakinan sedang diberi label sebagian dan menyebut persentase", 
 test("cakupan superior: pinggul, lutut, kaki tidak dinilai dan alasan menyebut bidang vertikal", () => {
   const fr = overhead({});
   const cov = buildCoverage(fr, measure(fr, "superior").meta);
-  for (const part of ["hip", "knee", "ankle", "foot", "wrist"]) {
+  for (const part of ["hip", "knee", "ankle", "foot"]) {
     const c = cov.cells.find((x) => x.part === part && x.side === "left");
     assert.equal(c.state, "skip", part);
     assert.match(c.reason, /tampak atas/);
@@ -345,4 +344,140 @@ test("tampak atas: foto yang baru terdeteksi setelah diputar hanya dinilai sebag
   assert.ok(sh && sh.basis !== "terdeteksi", `basis ${sh?.basis}`);
   const plain = evaluate(measure(overhead(), "superior")).find((x) => x.id === "sh_rot");
   assert.equal(plain.basis, "terdeteksi");
+});
+
+import { CAL, attitudeFromEuler, assessAttitude, rollFromLine, rotateFrame, calibrationSummary, medianAttitude } from "../web/js/analysis/calibration.js";
+
+test("asimetri: foto simetris bernilai ~0 dan status sesuai", () => {
+  const r = measure(overhead({ flare: 20 }), "superior");
+  assert.ok(r.m.asym_flare.value < 0.6, `flare ${r.m.asym_flare.value}`);
+  assert.ok(r.m.asym_elbow.value < 1, `elbow ${r.m.asym_elbow.value}`);
+  assert.ok(r.m.asym_wrist.value < 1);
+  assert.ok(r.m.head_shift.value < 1);
+  const ev = evaluate(r);
+  for (const id of ["asym_flare", "asym_elbow", "asym_wrist", "head_shift"]) assert.equal(ev.find((x) => x.id === id).status, "sesuai", id);
+});
+
+test("asimetri: lengan kiri-kanan berbeda dan kepala bergeser terdeteksi, dibatasi 'perkiraan'", () => {
+  const r = measure(overhead({ flare: 10, flareR: 45, headShift: 40 }), "superior");
+  assert.ok(Math.abs(r.m.asym_flare.value - 35) < 1, `flare ${r.m.asym_flare.value}`);
+  assert.ok(r.m.asym_elbow.value > 12, `elbow ${r.m.asym_elbow.value}`);
+  assert.ok(Math.abs(r.m.head_shift.value - 20) < 1.5, `head ${r.m.head_shift.value}`);   // 40 px / lebar bahu 200 px = 20%
+  const ev = evaluate(r);
+  const a = ev.find((x) => x.id === "asym_flare");
+  assert.equal(a.status, "perlu_diperhatikan");
+  assert.equal(a.basis, "perkiraan");
+  assert.ok(a.recommendation);
+  assert.equal(ev.find((x) => x.id === "head_shift").status, "perlu_diperhatikan");
+});
+
+test("asimetri: siku satu sisi hilang membuat asimetri belum dapat dinilai, bukan 0", () => {
+  const f = overhead({ flare: 20 }); f.landmarks[14].visibility = 0;
+  const ev = evaluate(measure(f, "superior"));
+  assert.equal(ev.find((x) => x.id === "asym_elbow").status, "belum_dapat_dinilai");
+  assert.equal(ev.find((x) => x.id === "asym_flare").status, "belum_dapat_dinilai");
+});
+
+test("kalibrasi: sudut Euler -> arah kamera, ponsel tegak (samping) dan menghadap bawah (atas)", () => {
+  const upright = attitudeFromEuler(90, 0);                    // potret tegak
+  assert.ok(Math.abs(upright.pitchDown) < 0.01 && Math.abs(upright.roll) < 0.01);
+  const landscape = attitudeFromEuler(0, 90);                  // lanskap tegak: roll dilipat ke 0
+  assert.ok(Math.abs(landscape.pitchDown) < 0.01 && Math.abs(landscape.roll) < 0.01, JSON.stringify(landscape));
+  const flat = attitudeFromEuler(0, 0);                        // telentang, kamera belakang menghadap bawah
+  assert.ok(Math.abs(flat.pitchDown - 90) < 0.01);
+  assert.ok(Math.abs(attitudeFromEuler(0, 0, { front: true }).pitchDown + 90) < 0.01);   // kamera depan menghadap atas
+  assert.ok(Math.abs(attitudeFromEuler(80, 0).pitchDown - 10) < 0.01);                    // condong 10°
+  assert.equal(attitudeFromEuler(NaN, 0), null);
+  assert.equal(assessAttitude("lateral", upright).state, "baik");
+  assert.equal(assessAttitude("lateral", attitudeFromEuler(84, 0)).state, "perlu");        // 6°
+  assert.equal(assessAttitude("lateral", attitudeFromEuler(75, 0)).state, "buruk");        // 15°
+  const lean5 = attitudeFromEuler(85, -90);                                                // ponsel tegak dimiringkan 5° ke samping (gimbal-lock: dinyatakan β=85, γ=-90)
+  assert.ok(Math.abs(lean5.roll - 5) < 0.01 && Math.abs(lean5.pitchDown) < 0.01, JSON.stringify(lean5));
+  assert.equal(assessAttitude("lateral", lean5).state, "perlu");                            // roll 5°
+  assert.equal(assessAttitude("superior", flat).state, "baik");
+  assert.equal(assessAttitude("superior", upright).state, "buruk");                        // tegak, bukan ke bawah
+  assert.equal(assessAttitude("lateral", null).state, "na");
+  assert.ok(Math.abs(medianAttitude([{ pitchDown: 1, roll: 0 }, { pitchDown: 3, roll: 0 }, null, { pitchDown: 20, roll: 0 }]).pitchDown - 3) < 1e-9);
+});
+
+test("kalibrasi: garis acuan miring menghasilkan koreksi roll yang meluruskan titik tubuh", () => {
+  assert.ok(Math.abs(rollFromLine({ x: 0, y: 0 }, { x: 100, y: 10 }) - 5.71) < 0.01);
+  assert.ok(Math.abs(rollFromLine({ x: 100, y: 10 }, { x: 0, y: 0 }) - 5.71) < 0.01);   // urutan titik tidak berpengaruh
+  const tilt = 8;                                                                          // foto berputar 8° searah jarum jam
+  const f0 = overhead({ rot: 0 });
+  const f = rotateFrame(f0, -tilt);                                                         // simulasikan foto miring
+  const before = measure(f, "superior").m.sh_rot.value;
+  assert.ok(Math.abs(before - 8) < 0.7, `sebelum ${before}`);
+  const fixed = measure(rotateFrame(f, tilt), "superior").m.sh_rot.value;
+  assert.ok(fixed < 0.7, `sesudah ${fixed}`);
+  assert.equal(rotateFrame(f, 0), f);
+  const c = calibrationSummary({ line: [{ x: 0, y: 0 }, { x: 100, y: 10 }] });
+  assert.equal(c.method, "penanda"); assert.ok(Math.abs(c.rollDeg - 5.7) < 0.06);
+  assert.equal(calibrationSummary({}).method, "tidak");
+  assert.equal(calibrationSummary({ attitude: attitudeFromEuler(75, 0), view: "lateral" }).state, "buruk");
+});
+
+test("kalibrasi: sensor 'buruk' menurunkan status ke perkiraan, penanda tidak", () => {
+  const sensorBad = evaluate(measure(overhead({ rot: 5 }), "superior", { calib: { method: "sensor", state: "buruk" } }));
+  assert.equal(sensorBad.find((x) => x.id === "sh_rot").basis, "perkiraan");
+  assert.match(sensorBad.find((x) => x.id === "sh_rot").reason, /Sensor kemiringan/);
+  const marker = evaluate(measure(overhead({ rot: 5 }), "superior", { calib: { method: "penanda", state: "baik" } }));
+  assert.equal(marker.find((x) => x.id === "sh_rot").basis, "terdeteksi");
+});
+
+import { classifyView, analyzeFrame, lateralAsymmetry, buildSession } from "../web/js/analysis/session.js";
+const PROV = { name: "uji", version: "0", isSimulated: false };
+const PAIRS = [[7, 8], [11, 12], [13, 14], [15, 16], [19, 20], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32]];
+const swapSides = (f) => { const L = f.landmarks.slice(); for (const [a, b] of PAIRS) { L[a] = f.landmarks[b]; L[b] = f.landmarks[a]; } return { ...f, landmarks: L }; };
+
+test("kenali tampak: samping, atas, depan, dan foto yang baru terdeteksi setelah diputar", () => {
+  assert.equal(classifyView(seated()).view, "lateral");
+  assert.equal(classifyView(seated()).confidence, "tinggi");
+  assert.equal(classifyView(overhead({ hipsVisible: false })).view, "superior");
+  const front = seated({ shoulderSep: 130 }); front.landmarks[12].visibility = 0.9; front.landmarks[24].visibility = 0.9;
+  assert.equal(classifyView(front).view, null);                                              // depan: tidak didukung
+  const rot = { ...overhead({ hipsVisible: false }), rotatedBy: 180 };
+  assert.equal(classifyView(rot).view, "superior");
+  assert.equal(classifyView({ landmarks: blank(), width: W, height: H }).view, null);       // tidak terdeteksi
+  assert.equal(classifyView(null).view, null);
+});
+
+test("analyzeFrame: hasil per foto membawa view, kalibrasi, cakupan; kalibrasi garis meluruskan sudut", () => {
+  const tilted = rotateFrame(overhead({ hipsVisible: false }), -8);
+  const plain = analyzeFrame({ frame: tilted, view: "superior", provider: PROV, id: "a" });
+  assert.equal(plain.result.view, "superior"); assert.equal(plain.result.calibration.method, "tidak");
+  const shPlain = plain.result.metrics.find((m) => m.id === "sh_rot").value;
+  assert.ok(shPlain >= 7, `tanpa koreksi ${shPlain}`);
+  const fixed = analyzeFrame({ frame: tilted, view: "superior", provider: PROV, id: "b", manualRoll: 8 });
+  assert.equal(fixed.result.calibration.method, "penanda");
+  assert.ok(fixed.result.metrics.find((m) => m.id === "sh_rot").value <= 1, "setelah koreksi");
+  assert.ok(fixed.result.coverage && fixed.result.keypoints.length > 0);
+});
+
+test("asimetri lateral: butuh foto sisi kiri dan kanan; selisih sudut dinilai dengan batas awal", () => {
+  const left = analyzeFrame({ frame: seated({ kneeDeg: 90 }), view: "lateral", provider: PROV, id: "l" }).result;
+  const right = analyzeFrame({ frame: swapSides(seated({ kneeDeg: 125 })), view: "lateral", provider: PROV, id: "r" }).result;
+  assert.equal(left.side, "left"); assert.equal(right.side, "right");
+  const a1 = lateralAsymmetry([left]);
+  assert.equal(a1.state, "belum_dapat_dinilai"); assert.match(a1.reason, /sisi kanan/);
+  const a2 = lateralAsymmetry([left, right]);
+  assert.equal(a2.state, "dinilai");
+  const knee = a2.rows.find((r) => r.id === "knee");
+  assert.ok(Math.abs(knee.diff - 35) <= 2, `selisih ${knee.diff}`); assert.equal(knee.status, "perlu_diperhatikan");
+  assert.equal(a2.rows.find((r) => r.id === "elbow").status, "sesuai");
+  assert.equal(lateralAsymmetry([]).state, "tidak_ada");
+});
+
+test("sesi: hasil dipisah otomatis per tampak, foto gagal dicatat dengan alasan", () => {
+  const lat = analyzeFrame({ frame: seated(), view: "lateral", provider: PROV, id: "1", name: "samping.jpg" }).result;
+  const sup = analyzeFrame({ frame: overhead({ hipsVisible: false }), view: "superior", provider: PROV, id: "2", name: "atas.jpg" }).result;
+  const s = buildSession([{ name: "samping.jpg", result: lat }, { name: "atas.jpg", result: sup }, { name: "depan.jpg", result: null, reason: "Tampak depan belum didukung." }], { id: "S1" });
+  assert.equal(s.kind, "session");
+  assert.equal(s.groups.lateral.length, 1); assert.equal(s.groups.superior.length, 1);
+  assert.equal(s.groups.lateral[0].photoName, "samping.jpg");
+  assert.deepEqual(s.unanalyzed, [{ name: "depan.jpg", reason: "Tampak depan belum didukung." }]);
+  assert.equal(s.asymmetry.superior.length, 1);
+  assert.ok(s.asymmetry.superior[0].rows.some((r) => r.id === "asym_flare"));
+  assert.equal(s.asymmetry.lateral.state, "belum_dapat_dinilai");
+  assert.equal(s.overall.sesuai + s.overall.perlu_diperhatikan + s.overall.belum_dapat_dinilai, lat.overall.sesuai + lat.overall.perlu_diperhatikan + lat.overall.belum_dapat_dinilai + sup.overall.sesuai + sup.overall.perlu_diperhatikan + sup.overall.belum_dapat_dinilai);
 });

@@ -9,16 +9,16 @@ const PARTS = [
     // tampak samping: hidung dan telinga sisi dekat; tampak atas: hidung dan kedua telinga
     pts: (_s, near, view) => (view === "superior" ? [LM.nose, LM.ear.left, LM.ear.right] : [LM.nose, LM.ear[near]]),
     hide: "Wajah/telinga tertutup rambut, topi, masker, atau kepala menunduk/terlalu dekat kamera.",
-    affects: { lateral: ["neck"], superior: ["neck_rot"] } },
+    affects: { lateral: ["neck"], superior: ["neck_rot", "head_shift"] } },
   { id: "shoulder", label: "Bahu", sided: true, pts: (s) => [LM.shoulder[s]],
     hide: "Bahu tertutup sandaran, pakaian tebal, atau bagian tubuh lain.",
-    affects: { lateral: ["trunk", "neck", "upperarm", "elbow", "hip"], superior: ["sh_rot", "neck_rot", "upperarm_flare"] } },
+    affects: { lateral: ["trunk", "neck", "upperarm", "elbow", "hip"], superior: ["sh_rot", "neck_rot", "upperarm_flare", "asym_elbow", "asym_wrist", "asym_flare", "head_shift"] } },
   { id: "elbow", label: "Siku", sided: true, pts: (s) => [LM.elbow[s]],
     hide: "Siku tertutup badan, sandaran lengan, atau pakaian longgar.",
-    affects: { lateral: ["elbow", "upperarm", "forearm"], superior: ["upperarm_flare"] } },
+    affects: { lateral: ["elbow", "upperarm", "forearm"], superior: ["upperarm_flare", "asym_flare", "asym_elbow"] } },
   { id: "wrist", label: "Pergelangan dan tangan", sided: true, pts: (s) => [LM.wrist[s]],
     hide: "Tangan tertutup meja, keyboard, atau monitor.",
-    affects: { lateral: ["elbow", "forearm", "wrist"], superior: [] } },
+    affects: { lateral: ["elbow", "forearm", "wrist"], superior: ["asym_wrist"] } },
   { id: "hip", label: "Pinggul", sided: true, pts: (s) => [LM.hip[s]],
     hide: "Pinggul tertutup meja, sandaran kursi, atau pakaian longgar.",
     affects: { lateral: ["hip", "trunk", "thigh"], superior: [] } },
@@ -36,7 +36,7 @@ const PARTS = [
 const SIDE_LABEL = { left: "kiri", right: "kanan" };
 
 // Bagian yang tidak dianalisis pada tampak atas: sudutnya terjadi pada bidang vertikal.
-const SUPERIOR_SKIP = new Set(["hip", "knee", "ankle", "foot", "wrist"]);
+const SUPERIOR_SKIP = new Set(["hip", "knee", "ankle", "foot"]);
 
 /** Nilai terburuk dari titik-titik sebuah bagian: kondisi tiap titik dan mengapa. */
 function inspect(frame, idxs, T) {
@@ -101,8 +101,8 @@ export function buildCoverage(frame, meta, T = THRESHOLDS) {
 
   const notApplicable = view === "lateral"
     ? [{ label: "Putaran bahu, putaran kepala, dan lengan mengembang ke samping", reason: "Gerakan pada bidang datar tidak terlihat dari samping. Gunakan tampak atas." },
-       { label: "Perbandingan sisi kiri dan kanan", reason: "Hanya satu sisi tubuh yang dianalisis dari samping, sehingga asimetri tidak dapat dinilai." }]
-    : [{ label: "Sudut siku, pinggul, lutut, kemiringan badan, kepala maju, pergelangan tangan, dan telapak kaki", reason: "Sudut ini terjadi pada bidang vertikal sehingga tidak dapat diukur dari atas. Gunakan tampak samping." },
+       { label: "Perbandingan sisi kiri dan kanan", reason: "Hanya satu sisi tubuh yang dianalisis dari satu foto samping. Unggah foto sisi kiri dan sisi kanan sekaligus agar dibandingkan, atau gunakan tampak atas." }]
+    : [{ label: "Sudut siku, pinggul, lutut, kemiringan badan, kepala maju, sudut pergelangan tangan, dan telapak kaki", reason: "Sudut ini terjadi pada bidang vertikal sehingga tidak dapat diukur dari atas. Gunakan tampak samping." },
        { label: "Pose duduk bersandar atau membungkuk", reason: "Kedalaman (maju–mundur) hanya tampak sebagai perspektif dari atas dan tidak dapat diukur dari gambar 2D." }];
 
   const counted = cells.filter((c) => c.state !== "skip");

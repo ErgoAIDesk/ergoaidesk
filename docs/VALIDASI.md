@@ -11,6 +11,13 @@
 | Model pose berjalan di peramban dari berkas lokal, di bawah CSP ketat | Chrome headless: unggah foto orang + kamera palsu | titik tubuh terdeteksi pada foto; kamera palsu tanpa orang dilaporkan "belum terdeteksi" |
 | Backend: auth, kontrol akses antar-pengguna, validasi, PDF, hapus akun | 12 uji pytest + uji integrasi UI | lolos |
 
+## Fitur kalibrasi, asimetri, dan sesi (belum divalidasi pada data nyata)
+- **Sensor orientasi:** logika Euler→kemiringan diuji unit dan dengan peristiwa `deviceorientation` sintetis di Chrome headless. **Tidak diuji pada ponsel nyata**; tanda sumbu bisa berbeda antar perangkat/peramban, sehingga sensor hanya dipakai sebagai gerbang dan panduan (membatasi hasil ke "perkiraan" bila menyimpang jauh) dan **tidak memutar titik tubuh otomatis**.
+- **Penanda horizontal / koreksi putaran:** matematika diuji dengan data sintetis dan klik di peramban; keakuratan pada foto nyata belum diukur. Ambang awal (4°/8° tegak, 3°/6° putaran, penanda maks. 25°) adalah nilai awal tanpa sumber terverifikasi.
+- **Asimetri:** rentang awal (selisih lengan mengembang 0–10°, jarak siku 0–12%, posisi tangan 0–15%, pergeseran kepala 0–10%, selisih antar-sisi samping 10°) tanpa sumber terverifikasi. Perbandingan antar-foto samping mencampur asimetri tubuh dengan perubahan postur antar foto.
+- **Pengenalan tampak otomatis** adalah heuristik berbasis proporsi titik tubuh; belum divalidasi, tampak depan/serong tidak didukung (dilaporkan "belum dikenali"). Pengguna dapat menimpa per foto.
+- Hasil terhadap dua foto atas contoh: keduanya dikenali "atas" (keyakinan rendah/sedang); satu foto hanya terdeteksi setelah diputar internal sehingga nilainya "perkiraan".
+
 ## Yang BELUM diuji
 - **Akurasi sudut duduk tampak samping pada foto/video nyata.** Satu-satunya foto orang yang dipakai uji adalah foto setengah badan tampak depan; ia membuktikan model berjalan, bukan akurasi analisis duduk.
 - Perangkat nyata (ponsel Android/iOS), kamera nyata, performa FPS, dan baterai.

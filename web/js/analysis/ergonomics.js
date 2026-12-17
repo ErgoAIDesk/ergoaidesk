@@ -36,8 +36,10 @@ export function facingOf(frame, side) {
 }
 
 /** Ukur nilai mentah per metrik dari satu frame. view: "lateral" (samping) | "superior" (atas). */
-export function measure(frame, view = "lateral") {
-  return view === "superior" ? measureSuperior(frame) : measureLateral(frame);
+export function measure(frame, view = "lateral", { calib = null } = {}) {
+  const r = view === "superior" ? measureSuperior(frame) : measureLateral(frame);
+  if (calib) r.meta.calib = { method: calib.method, state: calib.state };
+  return r;
 }
 
 function bboxOf(frame) {
@@ -72,17 +74,33 @@ function measureSuperior(frame) {
   // Lengan atas: sudut terhadap garis tegak lurus garis bahu, rata-rata sisi yang terlihat.
   // Bila proyeksi lengan atas sangat pendek (lengan hampir tegak lurus ke kamera), arahnya tidak dapat dipercaya.
   let flareSides = 0, shortArm = false;
-  const flares = [], flareConf = [];
+  const flares = [], flareConf = [], flareBy = {};
   if (lSh && rSh && swid > 1) {
     const perp = dirDeg(lSh, rSh) + 90;
-    for (const [sh, el] of [[lSh, lEl], [rSh, rEl]]) {
+    for (const [key, sh, el] of [["l", lSh, lEl], ["r", rSh, rEl]]) {
       if (!el || Math.min(sh.v, el.v) <= 0) continue;
       if (dist(sh, el) < 0.15 * swid) { shortArm = true; continue; }
-      flares.push(axisDiff(dirDeg(sh, el), perp)); flareConf.push(Math.min(sh.v, el.v));
+      const fl = axisDiff(dirDeg(sh, el), perp);
+      flares.push(fl); flareConf.push(Math.min(sh.v, el.v)); flareBy[key] = { v: fl, c: Math.min(sh.v, el.v) };
     }
     flareSides = flares.length;
   }
   m.upperarm_flare = flareSides ? { value: flares.reduce((a, b) => a + b, 0) / flareSides, conf: Math.min(...flareConf, lSh.v, rSh.v), sides: flareSides } : { value: null, conf: 0, shortArm };
+
+  // ---- Asimetri kiri–kanan (dalam satu foto atas). Semua dinyatakan terhadap lebar bahu agar tidak bergantung jarak kamera.
+  // Garis tengah = titik tengah bahu; sumbu u = arah bahu kiri→kanan. "Keluar" = menjauh dari garis tengah.
+  const nan = { value: null, conf: 0 };
+  m.asym_flare = flareBy.l && flareBy.r ? { value: Math.abs(flareBy.l.v - flareBy.r.v), conf: Math.min(flareBy.l.c, flareBy.r.c) } : nan;
+  m.asym_elbow = nan; m.asym_wrist = nan; m.head_shift = nan;
+  if (lSh && rSh && swid > 1 && Math.min(lSh.v, rSh.v) > 0) {
+    const c0 = mid(lSh, rSh), ux = (rSh.x - lSh.x) / swid, uy = (rSh.y - lSh.y) / swid;
+    const along = (p) => ((p.x - c0.x) * ux + (p.y - c0.y) * uy) / swid;
+    const outPair = (l, r) => (l && r && Math.min(l.v, r.v) > 0 ? { value: (Math.abs(-along(l) - along(r))) * 100, conf: Math.min(l.v, r.v, lSh.v, rSh.v) } : nan);
+    m.asym_elbow = outPair(lEl, rEl);
+    m.asym_wrist = outPair(P(LM.wrist.left), P(LM.wrist.right));
+    const head = lEar && rEar && Math.min(lEar.v, rEar.v) > 0 ? { ...mid(lEar, rEar) } : null;
+    if (head) m.head_shift = { value: Math.abs(along(head)) * 100, conf: Math.min(lEar.v, rEar.v, lSh.v, rSh.v) };
+  }
 
   let topRatio = null, torsoLen = null;
   if (lSh && rSh && lHip && rHip && Math.min(lSh.v, rSh.v, lHip.v, rHip.v) > 0.3 && swid > 1) {
@@ -171,6 +189,7 @@ function basisFor(conf, meta, T, cap, stat) {
   if (stat?.coverage != null && stat.coverage < 0.5) return { basis: "tidak_dapat_dinilai", cause: "coverage" };
   if (conf < T.confidence.detected) return { basis: "perkiraan", cause: "conf" };
   if (vs === "doubtful") return { basis: "perkiraan", cause: "view" };
+  if (meta.calib?.method === "sensor" && meta.calib.state === "buruk") return { basis: "perkiraan", cause: "calib" };
   if (cap === "perkiraan") return { basis: "perkiraan", cause: "cap" };
   if (stat?.spread != null && stat.spread > 12) return { basis: "perkiraan", cause: "spread" };
   return { basis: "terdeteksi", cause: null };
@@ -180,7 +199,8 @@ const CAUSE_TEXT = {
   conf: "Keyakinan deteksi titik tubuh sedang.",
   view: "Sudut kamera belum ideal untuk tampak yang dipilih (lateral: agak serong; atas: badan tidak tampak memendek seperti dari atas).",
   cap: "Titik acuan ini kurang andal pada gambar 2D, sehingga paling tinggi berstatus perkiraan.",
-  spread: "Nilai berubah cukup besar selama perekaman."
+  spread: "Nilai berubah cukup besar selama perekaman.",
+  calib: "Sensor kemiringan menunjukkan kamera menyimpang jauh dari posisi target, sehingga sudut 2D kurang dapat dipercaya."
 };
 
 const DIR_TEXT = {
@@ -197,7 +217,11 @@ const DIR_TEXT = {
   foot: ["", "telapak kaki tampak miring"],
   sh_rot: ["", "garis bahu berputar dari sumbu kamera"],
   neck_rot: ["", "kepala berputar terhadap bahu"],
-  upperarm_flare: ["", "lengan atas mengembang ke samping"]
+  upperarm_flare: ["", "lengan atas mengembang ke samping"],
+  asym_flare: ["", "lengan kiri dan kanan mengembang tidak sama"],
+  asym_elbow: ["", "jarak siku kiri dan kanan dari garis tengah tidak sama"],
+  asym_wrist: ["", "posisi tangan kiri dan kanan tidak simetris terhadap garis tengah"],
+  head_shift: ["", "kepala bergeser ke satu sisi terhadap garis tengah bahu"]
 };
 
 /** Evaluasi nilai terukur + isian manual menjadi daftar hasil. */

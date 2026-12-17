@@ -16,6 +16,7 @@ Peramban / WebView (Capacitor)                          Server (opsional)
 ## Tampak dan peta keterlihatan
 `measure(frame, view)` bercabang ke `measureLateral` atau `measureSuperior` (`analysis/ergonomics.js`); urutan aspek per tampak ada di `THRESHOLDS.orders`, aspek langsung di `THRESHOLDS.liveIds`, dan kecocokan sudut kamera di `viewStateOf()` (lateral: rasio jarak bahu; superior: rasio panjang badan/lebar bahu).
 `analysis/coverage.js` (`buildCoverage`) menghasilkan peta keterlihatan per bagian tubuh kiri/kanan beserta alasan dan aspek terdampak; `ui/coverage-view.js` menampilkannya, dan hasilnya disimpan pada `result.coverage` serta dikirim ke API (`view`, `coverage`).
+**Sesi & banyak foto.** `analysis/session.js`: `classifyView` (heuristik tampak), `analyzeFrame` (kalibrasi → ukur → kualitas → agregat → hasil), `buildSession` (mengelompokkan per tampak + asimetri antar-foto). Sesi disimpan sebagai satu rekaman `kind:"session"` di localStorage (hasil per foto tertanam, tanpa gambar), dibuka di `#/sesi/<id>` oleh `ui/session-view.js`. **Kalibrasi** (`analysis/calibration.js`): `rollFromLine`/`rotateFrame` untuk penanda, `attitudeFromEuler`/`assessAttitude` untuk sensor. Data `calibration` hanya lokal; payload API tidak berubah. Ambang di `CAL` dan `THRESHOLDS.lateralAsymmetry`.
 Menambah tampak baru: tambahkan metrik + urutan di `thresholds.js`, cabang pengukuran, aturan `viewStateOf`, `APPLIES`/`SUPERIOR_SKIP` setara di `coverage.js`, dan gambar di `skeleton.js`.
 
 ## Modul pose yang dapat diganti

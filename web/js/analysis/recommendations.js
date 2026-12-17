@@ -47,6 +47,10 @@ export const RECOMMENDATIONS = {
     "Kaki terlalu ke belakang: majukan sedikit kaki sehingga telapak berada sekitar di bawah atau sedikit di depan lutut.",
     "Kaki jauh di depan: tarik kaki sedikit mendekat agar punggung dapat bersandar tanpa menarik paha."
   ],
+  asym_flare: [null, "Lengan kiri dan kanan mengembang tidak sama: sesuaikan letak keyboard/mouse dan sandaran lengan agar kedua siku sama-sama dekat badan."],
+  asym_elbow: [null, "Posisi siku kiri dan kanan berbeda jauh: pusatkan keyboard di depan badan dan samakan jarak mouse di sisi kanan/kiri."],
+  asym_wrist: [null, "Tangan tidak simetris terhadap badan: pusatkan keyboard dan dekatkan mouse ke badan. Bila tugas tangan memang berbeda, ini dapat wajar."],
+  head_shift: [null, "Kepala bergeser ke satu sisi: pusatkan layar utama di depan badan atau putar kursi menghadap layar yang paling sering dipakai."],
   foot: [null, "Telapak kaki tampak miring: pastikan seluruh telapak ditopang lantai atau penyangga kaki."],
   back_contact: [null, "Punggung belum bersandar: dekatkan sandaran dan sesuaikan penyangga lumbar agar punggung bawah terdukung."],
   distance: [

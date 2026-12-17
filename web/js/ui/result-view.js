@@ -7,9 +7,8 @@ import { saveResult, getResult, deleteResult, getSettings, getToken } from "../s
 import { api } from "../api.js";
 import { THRESHOLDS, SOURCES, VIEWS, fmtRange } from "../analysis/thresholds.js";
 import { coverageView } from "./coverage-view.js";
+import { metricRow, mark, CALIB_LABEL } from "./metric-row.js";
 
-const mark = (s) => (s === "sesuai" ? "✓" : s === "perlu_diperhatikan" ? "!" : "?");
-const pct = (c) => (c == null ? "—" : `${Math.round(c * 100)}%`);
 
 export function ResultView(app, idParam) {
   const pending = idParam === "baru";
@@ -35,20 +34,13 @@ export function ResultView(app, idParam) {
   const chips = [["sesuai", o.sesuai], ["perlu_diperhatikan", o.perlu_diperhatikan], ["belum_dapat_dinilai", o.belum_dapat_dinilai]]
     .map(([s, n]) => h("div", { class: `stat st-${s}` }, h("span", { class: "stat-n" }, n), h("span", { class: "stat-l" }, mark(s) + " " + t(`status.${s}`))));
 
-  const row = (m) => h("li", { class: `mrow st-${m.status}` },
-    h("div", { class: "mrow-head" },
-      h("strong", {}, m.label),
-      h("span", { class: "mrow-val" }, m.value != null ? `${m.value}${m.unit ?? ""}` : "—")),
-    h("div", { class: "mrow-chips" },
-      h("span", { class: `chip st-${m.status}` }, mark(m.status) + " " + t(`status.${m.status}`)),
-      h("span", { class: "chip basis" }, t(`basis.${m.basis}`)),
-      m.confidence != null && m.basis !== "dilaporkan" ? h("span", { class: "chip conf", title: "Keyakinan deteksi titik tubuh" }, `Keyakinan ${pct(m.confidence)}`) : null,
-      m.range ? h("span", { class: "chip range", title: "Rentang awal yang dapat dikonfigurasi dan perlu ditinjau ahli" }, `Rentang awal ${fmtRange(m.range, m.unit ?? "")}`) : null),
-    h("p", { class: "reason" }, m.reason),
-    m.recommendation ? h("p", { class: "reco" }, icon("info", 16), h("span", {}, m.recommendation)) : null);
+  const row = metricRow;
 
-  const measured = res.metrics.filter((m) => m.basis !== "dilaporkan" && !(m.basis === "tidak_dapat_dinilai" && ["back_contact", "distance", "monitor_height", "foot_support"].includes(m.id)));
-  const reported = res.metrics.filter((m) => !measured.includes(m));
+  const isAsym = (m) => THRESHOLDS.metrics[m.id]?.kind === "asimetri";
+  const asymRows = res.metrics.filter(isAsym);
+  const measured = res.metrics.filter((m) => !isAsym(m) && m.basis !== "dilaporkan" && !(m.basis === "tidak_dapat_dinilai" && ["back_contact", "distance", "monitor_height", "foot_support"].includes(m.id)));
+  const reported = res.metrics.filter((m) => !measured.includes(m) && !isAsym(m));
+  const cal = res.calibration;
   const recos = recommendationsOf(res);
   const notAssessed = res.metrics.filter((m) => m.status === "belum_dapat_dinilai");
 
@@ -104,6 +96,10 @@ export function ResultView(app, idParam) {
       h("div", { class: "col" },
         h("div", { class: "card" }, h("h2", { class: "h3" }, "Aspek yang diukur dari gambar"), h("ul", { class: "mlist" }, measured.map(row))),
         h("div", { class: "card" }, h("h2", { class: "h3" }, "Aspek yang diisi pengguna atau tidak dapat diukur"), h("ul", { class: "mlist" }, reported.map(row))))),
+    view === "superior" ? h("div", { class: "card" }, h("h2", { class: "h3" }, "Asimetri kiri–kanan"),
+      h("p", { class: "muted small" }, "Dibandingkan dalam satu foto atas, terhadap lebar bahu. Semua berstatus paling tinggi perkiraan; rentangnya nilai awal tanpa sumber terverifikasi."),
+      h("ul", { class: "mlist" }, asymRows.map(row))) : h("div", { class: "card" }, h("h2", { class: "h3" }, "Asimetri kiri–kanan"),
+      h("p", {}, "Satu foto tampak samping hanya menampilkan satu sisi tubuh, jadi asimetri tidak dapat dinilai. Unggah foto sisi kiri dan sisi kanan sekaligus (beberapa foto) untuk membandingkannya, atau gunakan tampak atas.")),
     h("div", { class: "card" }, h("h2", { class: "h3" }, "Rekomendasi penyesuaian"),
       recos.length ? h("ol", { class: "recos" }, recos.map((r) => h("li", {}, r.text))) : h("p", {}, "Tidak ada penyesuaian yang ditandai dari aspek yang dapat dinilai. Ini tidak berarti seluruh workstation sudah ideal."),
       h("p", { class: "muted small" }, "Rekomendasi bersifat umum dan praktis. Coba satu per satu dan perhatikan kenyamanan Anda.")),
@@ -112,6 +108,9 @@ export function ResultView(app, idParam) {
       h("p", { class: "muted small" }, view === "lateral"
         ? "Untuk melengkapi analisis, ambil juga foto tampak atas (putaran bahu, putaran kepala, lengan mengembang)."
         : "Untuk melengkapi analisis, ambil juga foto tampak samping (sudut siku, pinggul, lutut, badan, dan kepala).")),
+    h("div", { class: "card" }, h("h2", { class: "h3" }, "Kalibrasi sudut kamera"),
+      cal ? h("p", {}, h("strong", {}, `${CALIB_LABEL[cal.method] ?? cal.method}. `), cal.note) : h("p", { class: "muted" }, "Data kalibrasi tidak tersedia untuk sesi ini (disimpan sebelum fitur ini ada)."),
+      cal?.method === "sensor" && cal.state === "buruk" ? h("p", { class: "muted small" }, "Karena kamera menyimpang jauh dari target, semua nilai hanya dinyatakan perkiraan.") : null),
     notAssessed.length ? h("div", { class: "card" }, h("h2", { class: "h3" }, "Aspek yang belum dapat dinilai"), h("ul", {}, notAssessed.map((m) => h("li", {}, h("strong", {}, `${m.label}: `), m.reason)))) : null,
     h("div", { class: "card limits" }, h("h2", { class: "h3" }, "Keterbatasan"),
       h("p", {}, t("disclaimer")),

@@ -130,3 +130,26 @@ details.cov-skip{background:none;border:0;border-radius:0;padding:0;margin-top:.
 @media print{.seg{display:none}}
 details.cov-skip>summary::before{content:"▸";display:inline-block;margin-right:.1rem;transition:transform .15s} details.cov-skip[open]>summary::before{transform:rotate(90deg)}
 .cov-box .cov-table{max-width:640px}
+
+/* ---- kalibrasi, foto banyak, ringkasan sesi ---- */
+.auto-toggle{display:flex;gap:.6rem;align-items:flex-start;margin:0 0 .6rem;font-size:.92rem}
+.auto-note{margin:.6rem 0 0}
+.photo-panel{margin-top:1rem}
+.plist{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.5rem}
+.pitem{display:grid;grid-template-columns:1fr auto auto;gap:.6rem;align-items:center;padding:.5rem .6rem;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.pitem.cur{border-color:var(--teal);box-shadow:var(--shadow)}
+.pitem .pname{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;min-width:0} .pitem .pname strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:16rem}
+.pitem select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 .5rem}
+.prow-btns{display:flex;gap:.3rem}
+@media (max-width:620px){.pitem{grid-template-columns:1fr}.prow-btns{justify-content:flex-end}}
+.cal-card .h4{margin:.9rem 0 .3rem;font-size:.95rem}
+.att-box .lvl{position:relative;width:112px;height:112px;margin:.3rem 0;border-radius:50%;border:2px solid var(--line);background:var(--na-bg)}
+.lvl-h,.lvl-v{position:absolute;background:var(--line)} .lvl-h{left:0;right:0;top:50%;height:1px} .lvl-v{top:0;bottom:0;left:50%;width:1px}
+.lvl-dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-shadow:0 0 0 1px #0b1f33}
+.lvl-perlu{background:#f59e0b} .lvl-buruk{background:#ef4444}
+.view-sec{margin:1.4rem 0} .view-sec .h2{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .6rem}
+.vs-lateral .h2{border-left:6px solid #3b82f6;padding-left:.6rem} .vs-superior .h2{border-left:6px solid #22c55e;padding-left:.6rem}
+.photo-card{margin:.8rem 0} .photo-head{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;align-items:center}
+.photo-grid{display:grid;gap:1rem;margin-top:.6rem} @media (min-width:900px){.photo-grid{grid-template-columns:minmax(220px,340px) 1fr;align-items:start}}
+.photo-grid .result-canvas{width:100%;height:auto;border-radius:12px}
+@media print{.auto-toggle,.photo-panel,.cal-card{display:none}}
