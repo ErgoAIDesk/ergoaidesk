@@ -3,8 +3,9 @@ import { h, icon, toast, modal, fmtDate } from "./dom.js";
 import { t, LANGS, setLang } from "../i18n/index.js";
 import { EDUCATION } from "../content/education.js";
 import { THRESHOLDS, SOURCES } from "../analysis/thresholds.js";
-import { listHistory, deleteResult, clearHistory, getSettings, setSettings, getToken, setToken, revokeConsent, getConsent, saveResult } from "../store.js";
+import { listHistory, deleteResult, clearHistory, getSettings, setSettings, getToken, revokeConsent, getConsent, saveResult } from "../store.js";
 import { api } from "../api.js";
+import { getAuth, isGuest, logout, showGate, deleteAccount as authDelete } from "../auth.js";
 import { Hero3D } from "./hero3d.js";
 
 const mark = (s) => (s === "sesuai" ? "✓" : s === "perlu_diperhatikan" ? "!" : "?");
@@ -24,7 +25,7 @@ export function HomeView() {
     ["Jarak monitor, tinggi layar, kontak punggung", "tidak diukur dari gambar; diisi pengguna"]
   ];
   const hero3d = Hero3D();
-  const pills = [["Tanpa akun", "user"], ["Diproses di perangkat", "shield"], ["Real-time atau foto", "camera"]];
+  const pills = [["Akun atau tamu", "user"], ["Diproses di perangkat", "shield"], ["Real-time atau foto", "camera"]];
   const home = { el: h("section", { class: "view home" },
     h("div", { class: "hero-panel" },
       h("span", { class: "blob b1", "aria-hidden": "true" }), h("span", { class: "blob b2", "aria-hidden": "true" }), h("span", { class: "blob b3", "aria-hidden": "true" }),
@@ -68,9 +69,10 @@ export function HistoryView(app) {
     for (const s of serverItems) if (!local.some((l) => l.serverId === s.id || l.id === s.client_id)) all.push({ id: `srv:${s.id}`, serverOnly: true, serverId: s.id, createdAt: s.created_at, isDemo: s.is_demo, overall: s.overall, source: s.source, view: s.view, metrics: s.metrics || [] });
     all.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
     root.replaceChildren(
-      h("header", { class: "view-head" }, h("h1", {}, "Riwayat analisis"), h("p", { class: "lead" }, "Bandingkan hasil dari waktu ke waktu. Pilih dua sesi untuk melihat perbedaannya.")),
+      h("header", { class: "view-head" }, h("h1", {}, "Riwayat analisis"), h("p", { class: "lead" }, "Bandingkan hasil dari waktu ke waktu. Pilih dua sesi untuk melihat perbedaannya."),
+        isGuest() ? h("p", { class: "banner demo", role: "note" }, icon("info", 18), h("span", {}, "Mode tamu: sesi di bawah ini hanya sementara dan hilang saat tab/aplikasi ditutup.")) : null),
       all.length === 0 ? h("div", { class: "card empty" }, icon("history", 28), h("h2", { class: "h3" }, "Belum ada sesi tersimpan"),
-        h("p", {}, "Setelah analisis, tekan “Simpan hasil” untuk menyimpannya di perangkat ini. Foto tidak pernah disimpan."), h("a", { class: "btn primary", href: "#/analisis" }, "Mulai analisis")) : null,
+        h("p", {}, isGuest() ? "Hasil yang Anda simpan di mode tamu muncul di sini, tetapi hanya sementara. Masuk untuk menyimpan permanen." : "Setelah analisis, tekan “Simpan hasil” untuk menyimpannya di akun Anda. Foto tidak pernah disimpan."), h("a", { class: "btn primary", href: "#/analisis" }, "Mulai analisis")) : null,
       all.length ? h("div", { class: "controls" },
         h("button", { class: "btn primary", type: "button", disabled: selected.size !== 2, onclick: () => compare(all) }, icon("compare", 18), h("span", {}, selected.size === 2 ? "Bandingkan 2 sesi" : `Pilih 2 sesi (${selected.size}/2)`)),
         h("button", { class: "btn danger ghost", type: "button", onclick: onClear }, icon("trash", 18), h("span", {}, "Hapus semua riwayat di perangkat"))) : null,
@@ -79,7 +81,7 @@ export function HistoryView(app) {
           onchange: (e) => { if (e.target.checked) { if (selected.size >= 2) { e.target.checked = false; toast("Maksimal dua sesi."); return; } selected.add(r.id); } else selected.delete(r.id); render(); } })),
         h("a", { class: "hmain", href: r.serverOnly ? "#/riwayat" : r.kind === "session" ? `#/sesi/${r.id}` : `#/hasil/${r.id}`, onclick: r.serverOnly ? (e) => { e.preventDefault(); openServer(r); } : null },
           h("strong", {}, fmtDate(r.createdAt)),
-          h("span", { class: "muted small" }, `${r.source === "camera" ? "Kamera" : r.source === "upload" ? "Foto" : "Simulasi"}${r.serverOnly ? " · di akun" : r.serverId ? " · tersinkron" : " · di perangkat"}`),
+          h("span", { class: "muted small" }, `${r.source === "camera" ? "Kamera" : r.source === "upload" ? "Foto" : "Simulasi"}${r.serverOnly ? " · di akun" : r.serverId ? " · tersinkron" : isGuest() ? " · sementara" : " · di perangkat"}`),
           r.isDemo ? h("span", { class: "chip demo" }, "SIMULASI") : null,
           r.kind === "session" ? h("span", { class: "chip" }, `Sesi ${(r.groups?.lateral?.length ?? 0) + (r.groups?.superior?.length ?? 0)} foto: ${r.groups?.lateral?.length ?? 0} samping, ${r.groups?.superior?.length ?? 0} atas`)
             : h("span", { class: "chip" }, r.view === "superior" ? "Tampak atas" : "Tampak samping")),
@@ -168,14 +170,14 @@ export function ProfileView(app) {
     const s = getSettings(), loggedIn = !!getToken();
     root.replaceChildren(
       h("header", { class: "view-head" }, h("h1", {}, "Profil dan pengaturan")),
-      h("div", { class: "card" }, h("h2", { class: "h3" }, "Akun"), loggedIn ? accountBox() : authBox()),
+      h("div", { class: "card" }, h("h2", { class: "h3" }, "Akun"), accountBox()),
       h("div", { class: "card" }, h("h2", { class: "h3" }, "Tampilan dan bahasa"),
         h("div", { class: "grid2" },
           sel("Bahasa", LANGS, s.lang, (v) => { setSettings({ lang: v }); setLang(v); app.rerender(); }),
           sel("Tema", [["system", "Ikuti perangkat"], ["light", "Terang"], ["dark", "Gelap"]], s.theme, (v) => { setSettings({ theme: v }); app.applyTheme(); render(); }),
           sel("Ketelitian model", [["0", "Ringan (lebih cepat)"], ["1", "Standar (lebih akurat)"]], String(s.complexity), (v) => { setSettings({ complexity: Number(v) }); render(); }))),
       h("div", { class: "card" }, h("h2", { class: "h3" }, "Pengaturan data"),
-        toggle("Simpan hasil di perangkat ini", "Hanya angka hasil dan titik kerangka. Tanpa foto/video.", s.saveLocal, (v) => { setSettings({ saveLocal: v }); render(); }),
+        toggle("Simpan hasil di perangkat ini", isGuest() ? "Mode tamu: hasil selalu sementara." : "Hanya angka hasil dan titik kerangka. Tanpa foto/video.", isGuest() ? false : s.saveLocal, (v) => { setSettings({ saveLocal: v }); render(); }, isGuest()),
         toggle("Sinkronkan hasil ke akun saya", loggedIn ? "Hanya angka hasil. Bisa dihapus kapan saja." : "Masuk ke akun untuk memakai opsi ini.", s.saveCloud && loggedIn, (v) => { if (!getToken()) return toast("Masuk ke akun terlebih dahulu.", "warn"); setSettings({ saveCloud: v }); render(); }, !loggedIn),
         h("p", { class: "small muted" }, "Foto dan video tidak pernah diunggah atau dipakai untuk melatih model. Tidak ada opsi untuk itu pada versi ini."),
         h("div", { class: "controls" },
@@ -190,47 +192,31 @@ export function ProfileView(app) {
   const sel = (label, opts, val, on) => h("label", { class: "field" }, h("span", {}, label), h("select", { onchange: (e) => on(e.target.value) }, opts.map(([v, l]) => h("option", { value: v, selected: v === val }, l))));
   const toggle = (label, hint, on, cb, disabled = false) => h("label", { class: "toggle" }, h("input", { type: "checkbox", role: "switch", checked: on, disabled, onchange: (e) => cb(e.target.checked) }), h("span", {}, h("strong", {}, label), h("small", { class: "muted" }, hint)));
 
-  function authBox() {
-    let mode = "login";
-    const box = h("div", {});
-    const draw = () => {
-      const email = h("input", { type: "email", required: true, autocomplete: "email", id: "au-email" });
-      const pass = h("input", { type: "password", required: true, minlength: mode === "register" ? 10 : 1, autocomplete: mode === "login" ? "current-password" : "new-password", id: "au-pass" });
-      const err = h("p", { class: "form-err", role: "alert" });
-      const form = h("form", { class: "form", novalidate: true, onsubmit: async (e) => {
-        e.preventDefault(); err.textContent = "";
-        if (!/^\S+@\S+\.\S+$/.test(email.value)) { err.textContent = "Masukkan alamat email yang valid."; email.focus(); return; }
-        if (mode === "register" && pass.value.length < 10) { err.textContent = "Kata sandi minimal 10 karakter."; pass.focus(); return; }
-        try {
-          const r = mode === "login" ? await api.login(email.value.trim(), pass.value) : await api.register(email.value.trim(), pass.value);
-          setToken(r.access_token); toast(mode === "login" ? "Berhasil masuk." : "Akun dibuat.", "ok"); render();
-        } catch (ex) { err.textContent = ex.message; }
-      } },
-        h("label", { class: "field", for: "au-email" }, h("span", {}, "Email"), email),
-        h("label", { class: "field", for: "au-pass" }, h("span", {}, "Kata sandi" + (mode === "register" ? " (min. 10 karakter)" : "")), pass), err,
-        h("div", { class: "controls" }, h("button", { class: "btn primary", type: "submit" }, mode === "login" ? t("btn.login") : t("btn.register")),
-          h("button", { class: "btn ghost", type: "button", onclick: () => { mode = mode === "login" ? "register" : "login"; draw(); } }, mode === "login" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk")));
-      box.replaceChildren(h("p", { class: "muted" }, "Akun bersifat opsional, hanya untuk menyimpan hasil lintas perangkat. Kami hanya meminta email dan kata sandi."), form);
-    };
-    draw(); return box;
-  }
-
   function accountBox() {
-    const info = h("p", {}, "Memuat akun…");
-    api.me().then((m) => { me = m; info.textContent = `Masuk sebagai ${m.email}`; }).catch((e) => { info.textContent = e.status === 401 ? "Sesi berakhir. Masuk kembali." : e.message; if (e.status === 401) { setToken(null); setTimeout(render, 600); } });
-    return h("div", {}, info, h("div", { class: "controls" },
-      h("button", { class: "btn", type: "button", onclick: () => { setToken(null); setSettings({ saveCloud: false }); render(); } }, t("btn.logout")),
-      h("button", { class: "btn danger", type: "button", onclick: deleteAccount }, icon("trash", 18), h("span", {}, "Hapus akun dan semua data"))));
+    const a = getAuth();
+    if (a.kind === "guest") {
+      return h("div", {}, h("p", {}, "Anda memakai mode tamu. Hasil analisis hanya tersimpan sementara dan hilang saat tab atau aplikasi ditutup."),
+        h("div", { class: "controls" },
+          h("button", { class: "btn primary", type: "button", onclick: () => showGate("#/profil") }, "Masuk atau daftar untuk menyimpan"),
+          h("button", { class: "btn", type: "button", onclick: () => logout() }, "Akhiri mode tamu dan hapus data sementara")));
+    }
+    const cloud = a.backend === "cloud";
+    return h("div", {}, h("p", {}, `Masuk sebagai ${a.email}`),
+      h("p", { class: "muted small" }, cloud ? "Akun server: hasil disinkronkan ke server dan dapat dibuka di perangkat lain." : "Akun di perangkat ini: data hanya ada di perangkat ini, tidak ikut ke perangkat lain, dan kata sandi tidak dapat dipulihkan. Menghapus data situs di peramban/aplikasi menghapus akun ini."),
+      h("div", { class: "controls" },
+        h("button", { class: "btn", type: "button", onclick: () => logout() }, t("btn.logout")),
+        h("button", { class: "btn danger", type: "button", onclick: deleteAccount }, icon("trash", 18), h("span", {}, "Hapus akun dan semua data"))));
   }
 
   function deleteAccount() {
+    const cloud = getAuth().backend === "cloud";
     const pass = h("input", { type: "password", autocomplete: "current-password", id: "del-pass", "data-autofocus": true });
     const err = h("p", { class: "form-err", role: "alert" });
-    const close = modal({ title: "Hapus akun dan seluruh data?", body: h("div", {}, h("p", {}, "Akun dan semua sesi di server akan dihapus permanen. Data di perangkat ini tidak ikut terhapus kecuali Anda menghapusnya di Riwayat."),
+    const close = modal({ title: "Hapus akun dan seluruh data?", body: h("div", {}, h("p", {}, cloud ? "Akun dan semua sesi di server akan dihapus permanen. Salinan riwayat di perangkat ini juga dihapus." : "Akun dan seluruh riwayat akun ini di perangkat akan dihapus permanen dan tidak dapat dipulihkan."),
       h("label", { class: "field", for: "del-pass" }, h("span", {}, "Masukkan kata sandi untuk konfirmasi"), pass), err),
       actions: [h("button", { class: "btn", type: "button", onclick: () => close() }, t("btn.cancel")),
         h("button", { class: "btn danger", type: "button", onclick: async () => {
-          try { await api.deleteAccount(pass.value); setToken(null); setSettings({ saveCloud: false }); close(); toast("Akun dan data server telah dihapus.", "ok"); render(); }
+          try { await authDelete(pass.value); close(); toast("Akun dan datanya telah dihapus.", "ok"); }
           catch (e) { err.textContent = e.message; }
         } }, "Hapus permanen")] });
   }
@@ -247,11 +233,11 @@ export function PrivacyView() {
     Q("Ringkasnya", "Foto dan video dari kamera diproses di perangkat Anda oleh model yang dimuat di peramban. Gambar tidak dikirim ke server dan tidak disimpan secara default."),
     Q("Data apa yang diproses", h("ul", {}, [
       "Gambar kamera atau foto yang Anda pilih: hanya di memori perangkat selama analisis, lalu dibuang.",
-      "Titik tubuh dan sudut hasil analisis: bila Anda menekan Simpan, disimpan di perangkat (dan di akun jika Anda mengaktifkannya).",
+      "Titik tubuh dan sudut hasil analisis: bila Anda menekan Simpan saat sudah masuk, disimpan di akun (di perangkat ini, dan di server bila akun server tersedia). Di mode tamu, hanya disimpan sementara di sesi peramban dan hilang saat tab/aplikasi ditutup.",
       "Isian opsional (jarak layar, tinggi layar, sandaran, kaki): ikut tersimpan bersama hasil.",
-      "Email dan kata sandi (di-hash) hanya bila Anda membuat akun."].map((x) => h("li", {}, x)))),
+      "Email dan kata sandi (di-hash; PBKDF2 di perangkat atau scrypt di server) hanya bila Anda membuat akun."].map((x) => h("li", {}, x)))),
     Q("Kamera", "Izin kamera hanya diminta saat Anda menekan “Mulai kamera”. Kamera dimatikan saat Anda menghentikannya, berpindah halaman, atau aplikasi tidak terlihat."),
-    Q("Penyimpanan di server", "Tanpa akun, tidak ada data yang dikirim ke server. Dengan akun dan pengaturan sinkronisasi aktif, hanya angka hasil yang dikirim lewat koneksi terenkripsi (https). Data disimpan sampai Anda menghapusnya."),
+    Q("Penyimpanan di server", "Mode tamu dan akun di perangkat tidak mengirim data apa pun ke server. Hanya bila server akun tersedia dan Anda masuk dengan akun server, angka hasil dikirim lewat koneksi terenkripsi (https) dan disimpan sampai Anda menghapusnya."),
     Q("Pelatihan model", "Foto Anda tidak dipakai untuk melatih model. Versi ini tidak memiliki opsi untuk itu; bila kelak ada, persetujuannya terpisah dan eksplisit."),
     Q("Penghapusan", "Anda dapat menghapus satu sesi, seluruh riwayat di perangkat, atau akun beserta seluruh data server dari menu Riwayat dan Profil. Penghapusan akun bersifat permanen."),
     Q("Batasan hasil", t("disclaimer")),

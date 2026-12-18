@@ -44,7 +44,7 @@ Verifikasi `getUserMedia` di WKWebView pada perangkat dan versi iOS yang Anda ta
 ## Alamat server
 Aplikasi native tidak memakai origin yang sama dengan server. Di Profil > Lanjutan isi **Alamat API** (mis. `https://api.contoh.id`)
 dan tambahkan origin aplikasi (`https://localhost` untuk Android, `capacitor://localhost` untuk iOS) ke `CORS_ORIGINS` backend.
-Fitur analisis tidak butuh server sama sekali.
+Fitur analisis tidak butuh server sama sekali. Login wajib (atau mode tamu) juga bekerja tanpa server memakai akun di perangkat; lihat `docs/AKUN.md`.
 
 ## Alternatif jika performa kurang
 Model berjalan di WebView. Bila FPS tidak memadai pada ponsel kelas bawah, pertimbangkan MediaPipe Tasks native (Android/iOS) di balik antarmuka

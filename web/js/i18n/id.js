@@ -6,7 +6,7 @@ export default {
   "basis.terdeteksi": "Terdeteksi", "basis.perkiraan": "Perkiraan", "basis.dilaporkan": "Dilaporkan pengguna", "basis.tidak_dapat_dinilai": "Tidak dapat dinilai",
   "q.light": "Pencahayaan", "q.stability": "Kestabilan", "q.distance": "Jarak kamera", "q.body": "Tubuh terlihat", "q.view": "Sudut kamera", "q.calib": "Kemiringan kamera",
   "q.baik": "Baik", "q.perlu": "Perlu perbaikan", "q.buruk": "Belum memenuhi", "q.na": "—",
-  "btn.start": "Mulai analisis", "btn.try": "Coba analisis tanpa akun", "btn.camera": "Mulai kamera", "btn.upload": "Unggah foto", "btn.capture": "Ambil hasil (3 detik)",
+  "btn.start": "Mulai analisis", "btn.try": "Coba analisis", "btn.camera": "Mulai kamera", "btn.upload": "Unggah foto", "btn.capture": "Ambil hasil (3 detik)",
   "btn.retry": "Ulangi", "btn.stop": "Hentikan kamera", "btn.save": "Simpan hasil", "btn.print": "Cetak / simpan PDF", "btn.delete": "Hapus",
   "btn.demo": "Coba mode simulasi", "btn.agree": "Saya mengerti dan setuju", "btn.cancel": "Batal", "btn.login": "Masuk", "btn.register": "Daftar", "btn.logout": "Keluar",
   "disclaimer": "Hasil ini adalah skrining awal yang bersifat perkiraan dan umum. Hasil dipengaruhi sudut kamera, pencahayaan, pakaian, bentuk tubuh, jenis kursi, dan kualitas model. Aplikasi ini tidak memberikan diagnosis dan tidak menggantikan evaluasi oleh ergonom atau petugas K3.",

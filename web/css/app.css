@@ -201,3 +201,51 @@ body{background:radial-gradient(900px 420px at 100% -8%,rgba(0,194,255,.18),tran
 .btn.primary{box-shadow:0 6px 16px rgba(21,101,255,.28)} .btn.primary:hover{transform:translateY(-1px)}
 .eyebrow{color:var(--brand-d)}
 @media print{.hero-panel{display:none}}
+
+/* ---- akun, gerbang masuk, mode tamu ---- */
+.topbar{gap:.6rem}
+.acct{margin-left:auto;display:flex;align-items:center;gap:.4rem;min-width:0}
+.acct-chip{display:inline-flex;align-items:center;gap:.35rem;max-width:min(46vw,260px);padding:.3rem .65rem;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:.82rem;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.35)}
+.acct-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-chip svg{flex:none}
+.topbar .btn.ghost.sm{color:#fff;border-color:rgba(255,255,255,.55);min-height:34px;padding:.25rem .7rem;font-size:.82rem}
+.topbar .btn.ghost.sm:hover{background:rgba(255,255,255,.18)}
+.guest-banner{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;padding:.55rem 1rem;background:#fff4d6;color:#5a3d00;border-bottom:1px solid #f0d58a;font-size:.88rem}
+.guest-banner[hidden]{display:none}
+:root[data-theme="dark"] .guest-banner{background:#3a2d0a;color:#ffe29a;border-color:#6b5316}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .guest-banner{background:#3a2d0a;color:#ffe29a;border-color:#6b5316}}
+.linklike{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:32px}
+body[data-gate="1"] .nav,body[data-gate="1"] .acct{display:none}
+body[data-gate="1"] .app{grid-template-columns:1fr}
+.view.auth{display:flex;justify-content:center;padding-top:1rem}
+.auth-card{width:min(100%,460px)}
+.auth-card h1{margin:.1rem 0 .3rem;font-size:1.5rem}
+.auth-card .seg{grid-template-columns:1fr 1fr}
+.seg-btn{min-height:44px;border:2px solid transparent;border-radius:11px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.seg-btn.on{background:var(--card);border-color:var(--brand);box-shadow:var(--shadow)}
+.seg-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.btn.block{width:100%;justify-content:center}
+.auth-note{display:flex;gap:.4rem;align-items:flex-start;margin:.7rem 0;padding:.55rem .7rem;border-radius:10px;background:var(--na-bg)}
+.auth-note.ok{background:#e7f8ee;color:#0b5a2b} .auth-note.warn{background:#fff4d6;color:#5a3d00}
+:root[data-theme="dark"] .auth-note.ok{background:#0d3321;color:#9be8bd} :root[data-theme="dark"] .auth-note.warn{background:#3a2d0a;color:#ffe29a}
+.auth-note svg{flex:none;margin-top:2px}
+.auth-or{display:flex;align-items:center;gap:.7rem;margin:.9rem 0;color:var(--muted);font-size:.85rem}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.chip.temp{background:#fff4d6;color:#5a3d00;border:1px solid #f0d58a}
+@media print{.acct,.guest-banner{display:none!important}}
+
+/* tata letak grid dengan banner tamu: baris eksplisit agar banner tidak menggeser nav/konten */
+.app{grid-template-rows:auto auto 1fr auto}
+.topbar{grid-row:1;grid-column:1/-1} .guest-banner{grid-row:2;grid-column:1/-1} main{grid-row:3} .foot{grid-row:4}
+@media (min-width:960px){
+  .app{grid-template-rows:auto auto 1fr auto} .nav{grid-row:3;grid-column:1} main{grid-column:2} .foot{grid-column:2}
+  body[data-gate="1"] main,body[data-gate="1"] .foot{grid-column:1}
+}
+body[data-gate="1"] .nav{display:none!important}
+.guest-banner svg{flex:none} .guest-banner>span{flex:1 1 220px}
+.form-err:empty{display:none}
+@media (max-width:520px){
+  .brand-text small{display:none}
+  .acct-chip{max-width:34vw} .acct-chip.guest{max-width:none}
+  .topbar{padding:.6rem .8rem}
+}

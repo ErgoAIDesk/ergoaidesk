@@ -3,6 +3,7 @@ import { h, icon, toast, modal, fmtDate } from "./dom.js";
 import { t } from "../i18n/index.js";
 import { drawPose } from "./skeleton.js";
 import { unpackKeypoints, recommendationsOf, toApiPayload } from "../analysis/result.js";
+import { isGuest } from "../auth.js";
 import { saveResult, getResult, deleteResult, getSettings, getToken } from "../store.js";
 import { api } from "../api.js";
 import { THRESHOLDS, SOURCES, VIEWS, fmtRange } from "../analysis/thresholds.js";
@@ -45,7 +46,7 @@ export function ResultView(app, idParam) {
   const notAssessed = res.metrics.filter((m) => m.status === "belum_dapat_dinilai");
 
   const actions = h("div", { class: "controls result-actions" });
-  const bSave = h("button", { class: "btn primary", type: "button", onclick: onSave }, icon("save", 18), h("span", {}, t("btn.save")));
+  const bSave = h("button", { class: "btn primary", type: "button", onclick: onSave }, icon("save", 18), h("span", {}, isGuest() ? "Simpan sementara" : t("btn.save")));
   const renderActions = () => {
     const list = [];
     if (!saved) list.push(bSave);
@@ -58,9 +59,9 @@ export function ResultView(app, idParam) {
 
   async function onSave() {
     const s = getSettings();
-    if (!s.saveLocal) { toast("Penyimpanan di perangkat dimatikan di Profil > Pengaturan data.", "warn"); return; }
+    if (!isGuest() && !s.saveLocal) { toast("Penyimpanan di perangkat dimatikan di Profil > Pengaturan data.", "warn"); return; }
     saved = saveResult(res);
-    if (saved) toast("Hasil disimpan di perangkat ini (tanpa foto).", "ok"); else toast("Penyimpanan gagal: ruang peramban penuh atau diblokir.", "error");
+    if (saved) toast(isGuest() ? "Disimpan SEMENTARA (hilang saat tab/aplikasi ditutup). Masuk untuk menyimpan permanen." : "Hasil disimpan di akun Anda (tanpa foto).", isGuest() ? "info" : "ok"); else toast("Penyimpanan gagal: ruang peramban penuh atau diblokir.", "error");
     if (saved && getToken() && s.saveCloud) {
       try { const r = await api.createSession(toApiPayload(res)); res.serverId = r.id; saveResult(res); toast("Hasil juga disimpan di akun Anda.", "ok"); }
       catch (e) { toast(`Tersimpan di perangkat, tetapi gagal ke akun: ${e.message}`, "warn"); }

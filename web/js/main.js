@@ -2,14 +2,18 @@
 import { h, icon, modal, toast } from "./ui/dom.js";
 import { t, setLang } from "./i18n/index.js";
 import { getSettings, getConsent, giveConsent } from "./store.js";
+import { getAuth, isAuthed, isGuest, logout, showGate, restoreAuth, onAuthChange } from "./auth.js";
 import { HomeView, HistoryView, EducationView, ProfileView, PrivacyView } from "./ui/pages.js";
 import { AnalysisView } from "./ui/analysis-view.js";
 import { ResultView } from "./ui/result-view.js";
 import { SessionView } from "./ui/session-view.js";
+import { AuthView } from "./ui/auth-view.js";
 
 let pending = null, pendingSession = null, current = null;
 const mainEl = document.getElementById("main");
 const navEl = document.getElementById("nav");
+const acctEl = document.getElementById("acct");
+const guestEl = document.getElementById("guest-banner");
 
 const NAV = [["#/", "nav.home", "home"], ["#/analisis", "nav.analysis", "camera"], ["#/riwayat", "nav.history", "history"], ["#/edukasi", "nav.education", "book"], ["#/profil", "nav.profile", "user"]];
 
@@ -49,7 +53,25 @@ function ensureConsent() {
   });
 }
 
+function renderAccount() {
+  const a = getAuth(), gated = !isAuthed();
+  document.body.dataset.gate = gated ? "1" : "";
+  acctEl.replaceChildren();
+  guestEl.replaceChildren(); guestEl.hidden = true;
+  if (a.kind === "user") {
+    acctEl.append(h("a", { class: "acct-chip", href: "#/profil", title: `Masuk sebagai ${a.email}` }, icon("user", 16), h("span", {}, a.email)),
+      h("button", { class: "btn ghost sm", type: "button", onclick: () => { logout(); } }, t("btn.logout")));
+  } else if (a.kind === "guest") {
+    acctEl.append(h("span", { class: "acct-chip guest" }, icon("user", 16), h("span", {}, "Tamu")),
+      h("button", { class: "btn ghost sm", type: "button", onclick: () => { showGate(location.hash); } }, t("btn.login")));
+    guestEl.hidden = false;
+    guestEl.append(icon("info", 18), h("span", {}, "Mode tamu: data analisis hanya tersimpan sementara dan hilang saat tab/aplikasi ditutup. "),
+      h("button", { class: "linklike", type: "button", onclick: () => { showGate(location.hash); } }, "Masuk untuk menyimpan"));
+  }
+}
+
 function renderShell() {
+  renderAccount();
   navEl.replaceChildren(...NAV.map(([href, key, ic]) => h("a", { href, class: "nav-item", "data-href": href }, icon(ic, 22), h("span", {}, t(key)))));
   document.getElementById("brand-tag").textContent = t("app.tagline");
 }
@@ -71,6 +93,9 @@ function route() {
   const hash = location.hash || "#/";
   const hit = ROUTES.find(([re]) => re.test(hash));
   mainEl.replaceChildren();
+  if (!isAuthed() && hash !== "#/privasi") {   // gerbang: wajib masuk atau memilih mode tamu
+    current = AuthView(app); mainEl.append(current.el); document.title = "Masuk · Ergo AI Desk"; window.scrollTo(0, 0); return;
+  }
   if (!hit) { mainEl.append(h("div", { class: "card empty" }, h("h1", {}, "Halaman tidak ditemukan"), h("a", { class: "btn primary", href: "#/" }, "Kembali ke beranda"))); document.title = "Tidak ditemukan · Ergo AI Desk"; return; }
   try {
     current = hit[1](hash.match(hit[0]));
@@ -87,7 +112,12 @@ function route() {
 }
 
 window.addEventListener("hashchange", route);
+onAuthChange((st, reason) => {
+  if (reason === "logout") { pending = null; pendingSession = null; location.hash = "#/"; }   // hasil di memori ikut dibuang saat keluar
+  renderShell(); route();
+});
 window.addEventListener("error", (e) => console.error("Galat tak tertangani:", e.message));
+restoreAuth();
 setLang(getSettings().lang);
 applyTheme();
 renderShell();

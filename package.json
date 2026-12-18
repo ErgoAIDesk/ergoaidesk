@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Ergo AI Desk — skrining awal kesesuaian workstation dengan pose estimation.",
   "scripts": {
-    "test": "node --test tests/analysis.test.mjs",
+    "test": "node --test tests/analysis.test.mjs tests/auth.test.mjs",
     "serve": "python3 -m http.server 8080 --directory web",
     "sync:mobile": "node mobile/sync-web.mjs"
   }

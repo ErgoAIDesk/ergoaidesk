@@ -3,6 +3,7 @@ import { h, icon, toast, modal, fmtDate } from "./dom.js";
 import { t } from "../i18n/index.js";
 import { drawPose } from "./skeleton.js";
 import { unpackKeypoints, recommendationsOf, toApiPayload } from "../analysis/result.js";
+import { isGuest } from "../auth.js";
 import { saveResult, getResult, deleteResult, getSettings, getToken } from "../store.js";
 import { api } from "../api.js";
 import { THRESHOLDS, VIEWS } from "../analysis/thresholds.js";
@@ -81,7 +82,7 @@ export function SessionView(app, idParam) {
   const actions = h("div", { class: "controls result-actions" });
   const renderActions = () => {
     const list = [];
-    if (!saved) list.push(h("button", { class: "btn primary", type: "button", onclick: onSave }, icon("save", 18), h("span", {}, "Simpan sesi")));
+    if (!saved) list.push(h("button", { class: "btn primary", type: "button", onclick: onSave }, icon("save", 18), h("span", {}, isGuest() ? "Simpan sementara" : "Simpan sesi")));
     list.push(h("button", { class: "btn", type: "button", onclick: () => window.print() }, icon("download", 18), h("span", {}, t("btn.print"))));
     list.push(h("a", { class: "btn", href: "#/analisis" }, icon("refresh", 18), h("span", {}, "Sesi baru")));
     if (saved) list.push(h("button", { class: "btn danger", type: "button", onclick: onDelete }, icon("trash", 18), h("span", {}, t("btn.delete"))));
@@ -89,9 +90,9 @@ export function SessionView(app, idParam) {
   };
   async function onSave() {
     const s = getSettings();
-    if (!s.saveLocal) return toast("Penyimpanan di perangkat dimatikan di Profil > Pengaturan data.", "warn");
+    if (!isGuest() && !s.saveLocal) return toast("Penyimpanan di perangkat dimatikan di Profil > Pengaturan data.", "warn");
     saved = saveResult(ses);
-    toast(saved ? "Sesi disimpan di perangkat ini (tanpa foto)." : "Penyimpanan gagal: ruang peramban penuh atau diblokir.", saved ? "ok" : "error");
+    toast(saved ? (isGuest() ? "Disimpan SEMENTARA (hilang saat tab/aplikasi ditutup). Masuk untuk menyimpan permanen." : "Sesi disimpan di akun Anda (tanpa foto).") : "Penyimpanan gagal: ruang peramban penuh atau diblokir.", saved ? (isGuest() ? "info" : "ok") : "error");
     if (saved && getToken() && s.saveCloud) {
       let n = 0;
       for (const r of all) { try { const x = await api.createSession(toApiPayload(r)); r.serverId = x.id; n++; } catch (e) { toast(`Gagal ke akun untuk ${r.photoName ?? "satu foto"}: ${e.message}`, "warn"); } }

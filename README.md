@@ -24,10 +24,11 @@ Ini alat edukasi/skrining, **bukan** alat diagnosis dan tidak menggantikan penil
 |---|---|
 | Web app (kamera real-time, unggah foto, hasil, riwayat, PDF, edukasi, profil) | Dibangun, diuji headless Chrome (model sungguhan di foto; kamera palsu) |
 | Logika sudut/status + tampak atas + peta keterlihatan | 44 uji unit lolos |
+| Login wajib + mode tamu (data sementara) + akun server/akun di perangkat | 13 uji unit (akun, pemisahan data, tamu) + alur peramban headless (daftar, masuk, keluar, simpan, tamu, pindah data, akun server lewat FastAPI lokal). Belum diuji di ponsel nyata |
 | Backend FastAPI (auth, sesi, PDF, hapus akun, tampak + keterlihatan, migrasi kolom) | 16 uji pytest; uji integrasi UI sebelum fitur tampak atas |
 | Tampak atas pada orang nyata dari kamera di atas | **Belum diuji**: tidak ada foto atas nyata; model pose tidak dilatih khusus untuk tampak atas; rentangnya nilai awal tanpa sumber |
 | Akurasi sudut duduk dari samping pada foto/orang nyata | **Belum divalidasi** (lihat `docs/VALIDASI.md`) |
-| APK/AAB/IPA | **Belum dibangun**; pembungkus Capacitor + panduan ada (`docs/MOBILE.md`) |
+| APK Android (debug) | Dibangun oleh GitHub Actions dan dimuat dari situs Pages; **belum diuji di ponsel nyata**. AAB/IPA belum dibangun (`docs/MOBILE.md`) |
 | Docker / docker-compose | **Belum diuji** |
 | Ambang ergonomi | Nilai awal; siku/paha-badan merujuk OSHA, sisanya belum diverifikasi dan belum ditinjau ahli |
 | Bahasa Inggris | Sebagian |
@@ -45,7 +46,7 @@ Produksi: atur `ENV=production`, `SECRET_KEY` (≥32 karakter acak), `DATABASE_U
 
 ## Tes
 ```bash
-npm test                      # 44 uji logika analisis (Node ≥ 20)
+npm test                      # 57 uji (analisis + akun/penyimpanan; Node ≥ 20)
 cd backend && python3 -m pytest -q   # 16 uji API
 ```
 
