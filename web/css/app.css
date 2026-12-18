@@ -249,3 +249,4 @@ body[data-gate="1"] .nav{display:none!important}
   .acct-chip{max-width:34vw} .acct-chip.guest{max-width:none}
   .topbar{padding:.6rem .8rem}
 }
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .btn.primary{color:#04122e}}   /* tema gelap mengikuti perangkat: teks tombol utama tetap terbaca */
