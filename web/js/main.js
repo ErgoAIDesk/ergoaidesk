@@ -1,6 +1,7 @@
 // Shell aplikasi: router hash, navigasi utama, persetujuan privasi, tema, bahasa.
-import { h, icon, modal, toast } from "./ui/dom.js";
-import { t, setLang } from "./i18n/index.js";
+import { h, icon, modal, toast, retranslateDom, setAttr } from "./ui/dom.js";
+import { t, tr, setLang, getLang, onLangChange, LANGS } from "./i18n/index.js";
+import { changeLang } from "./i18n/switch.js";
 import { getSettings, getConsent, giveConsent } from "./store.js";
 import { getAuth, isAuthed, isGuest, logout, showGate, restoreAuth, onAuthChange } from "./auth.js";
 import { HomeView, HistoryView, EducationView, ProfileView, PrivacyView } from "./ui/pages.js";
@@ -8,12 +9,21 @@ import { AnalysisView } from "./ui/analysis-view.js";
 import { ResultView } from "./ui/result-view.js";
 import { SessionView } from "./ui/session-view.js";
 import { AuthView } from "./ui/auth-view.js";
+import { initFx, scan as scanFx } from "./ui/fx.js";
 
 let pending = null, pendingSession = null, current = null;
 const mainEl = document.getElementById("main");
 const navEl = document.getElementById("nav");
 const acctEl = document.getElementById("acct");
 const guestEl = document.getElementById("guest-banner");
+const langEl = document.getElementById("lang");
+let titleSrc = "Ergo AI Desk";
+const setTitle = (src) => { titleSrc = src; document.title = tr(src); };
+
+function renderLangSwitch() {
+  langEl.replaceChildren(...LANGS.map(([code, name]) => h("button", { type: "button", class: "lang-btn", lang: code, "aria-pressed": String(getLang() === code), title: name, onclick: () => changeLang(code) }, code.toUpperCase())));
+  langEl.setAttribute("role", "group"); setAttr(langEl, "aria-label", "Pilih bahasa");
+}
 
 const NAV = [["#/", "nav.home", "home"], ["#/analisis", "nav.analysis", "camera"], ["#/riwayat", "nav.history", "history"], ["#/edukasi", "nav.education", "book"], ["#/profil", "nav.profile", "user"]];
 
@@ -94,9 +104,9 @@ function route() {
   const hit = ROUTES.find(([re]) => re.test(hash));
   mainEl.replaceChildren();
   if (!isAuthed() && hash !== "#/privasi") {   // gerbang: wajib masuk atau memilih mode tamu
-    current = AuthView(app); mainEl.append(current.el); document.title = "Masuk · Ergo AI Desk"; window.scrollTo(0, 0); return;
+    current = AuthView(app); mainEl.append(current.el); setTitle("Masuk · Ergo AI Desk"); window.scrollTo(0, 0); return;
   }
-  if (!hit) { mainEl.append(h("div", { class: "card empty" }, h("h1", {}, "Halaman tidak ditemukan"), h("a", { class: "btn primary", href: "#/" }, "Kembali ke beranda"))); document.title = "Tidak ditemukan · Ergo AI Desk"; return; }
+  if (!hit) { mainEl.append(h("div", { class: "card empty" }, h("h1", {}, "Halaman tidak ditemukan"), h("a", { class: "btn primary", href: "#/" }, "Kembali ke beranda"))); setTitle("Tidak ditemukan · Ergo AI Desk"); return; }
   try {
     current = hit[1](hash.match(hit[0]));
     mainEl.append(current.el);
@@ -104,11 +114,12 @@ function route() {
     console.error(e);
     mainEl.append(h("div", { class: "card empty" }, h("h1", {}, "Terjadi kesalahan"), h("p", {}, "Halaman gagal ditampilkan. Muat ulang aplikasi."), h("pre", { class: "small" }, String(e.message))));
   }
-  document.title = `${hit[2]} · Ergo AI Desk`;
+  setTitle(`${hit[2]} · Ergo AI Desk`);
   const base = hash.startsWith("#/hasil") || hash.startsWith("#/sesi") ? "#/analisis" : hash === "" ? "#/" : hash;
   navEl.querySelectorAll(".nav-item").forEach((a) => { const on = a.dataset.href === base; a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   window.scrollTo(0, 0);
   mainEl.focus({ preventScroll: true });
+  scanFx(mainEl);
 }
 
 window.addEventListener("hashchange", route);
@@ -118,10 +129,21 @@ onAuthChange((st, reason) => {
 });
 window.addEventListener("error", (e) => console.error("Galat tak tertangani:", e.message));
 restoreAuth();
-setLang(getSettings().lang);
+setLang(getSettings().lang, { silent: true });
 applyTheme();
+renderLangSwitch();
+setAttr(document.querySelector(".brand"), "aria-label", "Ergo AI Desk, ke beranda");
+initFx();
 renderShell();
 route();
+retranslateDom();
+onLangChange(() => {
+  renderLangSwitch();
+  document.title = tr(titleSrc);
+  retranslateDom();
+  const hash = location.hash;
+  if (isAuthed() && (hash.startsWith("#/hasil") || hash.startsWith("#/sesi") || hash.startsWith("#/profil"))) route();   // kanvas hasil digambar ulang
+});
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !location.search.includes("nosw")) {
   // Pembaruan otomatis: periksa versi baru saat aplikasi dibuka/kembali ke depan; bila service worker baru mengambil alih,

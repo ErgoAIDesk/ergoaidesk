@@ -2,6 +2,7 @@
 // tulang hijau, titik putih bercincin gelap, busur sudut dengan nilai, dan garis tinggi mata.
 import { LM, BONES, JOINTS } from "../pose/landmarks.js";
 import { angle3, axisDiff, dirDeg } from "../analysis/geometry.js";
+import { tr } from "../i18n/index.js";
 
 const COLORS = { bone: "#22c55e", boneAttn: "#f59e0b", boneNA: "#94a3b8", joint: "#ffffff", ring: "#0a2a6b", box: "#38bdf8", eye: "rgba(34,197,94,.65)" };
 
@@ -28,10 +29,10 @@ function arc(ctx, vertex, a, c, r, color, text, S) {
   ctx.beginPath(); ctx.arc(vertex.x, vertex.y, r, a1, a1 + d, d < 0); ctx.stroke();
   const am = a1 + d / 2, lx = vertex.x + Math.cos(am) * (r + 22 * S), ly = vertex.y + Math.sin(am) * (r + 22 * S);
   ctx.font = `600 ${Math.round(13 * S)}px system-ui, sans-serif`;
-  const w = ctx.measureText(text).width + 12 * S, h = 20 * S;
+  const w = ctx.measureText(tr(text)).width + 12 * S, h = 20 * S;
   ctx.fillStyle = "rgba(11,31,51,.82)"; roundRect(ctx, lx - w / 2, ly - h / 2, w, h, 6 * S); ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = 1.2 * S; ctx.stroke();
-  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, lx, ly + 0.5);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tr(text), lx, ly + 0.5);
   ctx.restore();
 }
 
@@ -50,19 +51,19 @@ function drawBox(ctx, W, H, S, pts, label) {
   ctx.strokeStyle = COLORS.box; ctx.lineWidth = 1.6 * S; ctx.setLineDash([7 * S, 5 * S]);
   roundRect(ctx, x0, y0, x1 - x0, y1 - y0, 12 * S); ctx.stroke(); ctx.setLineDash([]);
   ctx.font = `600 ${Math.round(13 * S)}px system-ui,sans-serif`;
-  const tw = ctx.measureText(label).width + 20 * S;
+  const tw = ctx.measureText(tr(label)).width + 20 * S;
   ctx.fillStyle = COLORS.box; roundRect(ctx, x0 + 2 * S, y0 - 11 * S, tw, 22 * S, 7 * S); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(label, x0 + 12 * S, y0 + 0.5 * S);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(tr(label), x0 + 12 * S, y0 + 0.5 * S);
   ctx.restore();
 }
 
 function chip(ctx, x, y, text, color, S) {
   ctx.save();
   ctx.font = `600 ${Math.round(12 * S)}px system-ui, sans-serif`;
-  const w = ctx.measureText(text).width + 12 * S, h = 19 * S;
+  const w = ctx.measureText(tr(text)).width + 12 * S, h = 19 * S;
   ctx.fillStyle = "rgba(11,31,51,.85)"; roundRect(ctx, x - w / 2, y - h / 2, w, h, 6 * S); ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = 1.2 * S; ctx.stroke();
-  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x, y + 0.5);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tr(text), x, y + 0.5);
   ctx.restore();
 }
 
@@ -71,8 +72,8 @@ function drawNotes(ctx, W, H, S, opts) {
   ctx.save();
   ctx.font = `600 ${Math.round(11.5 * S)}px system-ui, sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
   if (opts.missing?.length) {
-    const head = "Tidak terlihat / tidak dapat dianalisis:";
-    const lines = [head, ...opts.missing.slice(0, 5).map((m) => `• ${m}`), ...(opts.missing.length > 5 ? [`• +${opts.missing.length - 5} lainnya`] : [])];
+    const head = tr("Tidak terlihat / tidak dapat dianalisis:");
+    const lines = [head, ...opts.missing.slice(0, 5).map((m) => `• ${tr(m)}`), ...(opts.missing.length > 5 ? [tr(`• +${opts.missing.length - 5} lainnya`)] : [])];
     const lh = 16 * S, w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16 * S, h = lines.length * lh + 10 * S;
     const y0 = H - h - (opts.viewLabel ? 36 : 10) * S;      // di kiri bawah, di atas label tampak, agar tidak menutup tubuh/label lain
     ctx.fillStyle = "rgba(11,31,51,.86)"; roundRect(ctx, 8 * S, y0, w, h, 8 * S); ctx.fill();
@@ -80,9 +81,9 @@ function drawNotes(ctx, W, H, S, opts) {
     lines.forEach((l, i) => { ctx.fillStyle = i ? "#fde68a" : "#fbbf24"; ctx.fillText(l, 16 * S, y0 + 5 * S + lh * (i + 0.5)); });
   }
   if (opts.viewLabel) {
-    const w = ctx.measureText(opts.viewLabel).width + 16 * S, h = 20 * S;
+    const w = ctx.measureText(tr(opts.viewLabel)).width + 16 * S, h = 20 * S;
     ctx.fillStyle = "rgba(11,31,51,.82)"; roundRect(ctx, 8 * S, H - h - 8 * S, w, h, 7 * S); ctx.fill();
-    ctx.fillStyle = "#bfdbfe"; ctx.fillText(opts.viewLabel, 16 * S, H - h / 2 - 8 * S);
+    ctx.fillStyle = "#bfdbfe"; ctx.fillText(tr(opts.viewLabel), 16 * S, H - h / 2 - 8 * S);
   }
   ctx.restore();
 }
@@ -107,7 +108,7 @@ function drawSuperior(ctx, W, H, S, frame, opts) {
     ctx.save(); ctx.strokeStyle = COLORS.eye; ctx.lineWidth = 1.2 * S; ctx.setLineDash([3 * S, 5 * S]);
     ctx.beginPath(); ctx.moveTo(0, mid.y); ctx.lineTo(W, mid.y); ctx.moveTo(mid.x, 0); ctx.lineTo(mid.x, H); ctx.stroke(); ctx.setLineDash([]);
     ctx.font = `500 ${Math.round(11 * S)}px system-ui,sans-serif`; ctx.fillStyle = "rgba(187,247,208,.85)"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
-    ctx.fillText("sumbu kamera", 8 * S, mid.y - 3 * S); ctx.restore();
+    ctx.fillText(tr("sumbu kamera"), 8 * S, mid.y - 3 * S); ctx.restore();
   }
 
   // tulang: bahu, lengan atas, lengan bawah, tangan
@@ -174,7 +175,7 @@ export function drawPose(ctx, W, H, frame, opts = {}) {
 
   if (opts.simulated) {
     ctx.save(); ctx.font = `700 ${Math.round(12 * S)}px system-ui,sans-serif`; ctx.fillStyle = "#fbbf24"; ctx.textAlign = "right"; ctx.textBaseline = "top";
-    ctx.fillText("SIMULASI — BUKAN DATA PENGGUNA", W - 10 * S, 10 * S); ctx.restore();
+    ctx.fillText(tr("SIMULASI — BUKAN DATA PENGGUNA"), W - 10 * S, 10 * S); ctx.restore();
   }
   if (!frame) { drawNotes(ctx, W, H, S, opts); return; }
 
@@ -195,7 +196,7 @@ export function drawPose(ctx, W, H, frame, opts = {}) {
     ctx.save(); ctx.strokeStyle = COLORS.eye; ctx.lineWidth = 1.2 * S; ctx.setLineDash([2 * S, 4 * S]);
     ctx.beginPath(); ctx.moveTo(0, ey); ctx.lineTo(W, ey); ctx.stroke(); ctx.setLineDash([]);
     ctx.font = `500 ${Math.round(11 * S)}px system-ui,sans-serif`; ctx.fillStyle = "rgba(187,247,208,.85)"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
-    ctx.fillText("tinggi mata (perkiraan)", 8 * S, ey - 3 * S); ctx.restore();
+    ctx.fillText(tr("tinggi mata (perkiraan)"), 8 * S, ey - 3 * S); ctx.restore();
   }
 
   // tulang: sisi terlihat lebih tebal, sisi jauh lebih tipis

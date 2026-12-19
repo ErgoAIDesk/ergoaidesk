@@ -56,7 +56,7 @@ web/        PWA tanpa build (ES modules); analysis/ = logika, pose/ = penyedia m
 backend/    FastAPI + SQLAlchemy (app/, tests/)
 mobile/     pembungkus Capacitor (APK/IPA)
 db/         skema PostgreSQL
-docs/       PRODUK, ARSITEKTUR, API, PRIVASI, VALIDASI, MOBILE
+docs/       PRODUK, ARSITEKTUR, API, PRIVASI, VALIDASI, MOBILE, AKUN, BAHASA (ID/EN dan efek tampilan)
 ```
 
 ## Mengubah hal penting

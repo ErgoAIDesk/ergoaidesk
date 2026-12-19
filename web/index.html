@@ -12,19 +12,20 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <a class="skip" href="#main">Lewati ke konten</a>
+  <a class="skip" href="#main" data-i18n="">Lewati ke konten</a>
   <div class="app">
     <header class="topbar">
       <a class="brand" href="#/" aria-label="Ergo AI Desk, ke beranda">
         <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#fff"/><g stroke="#1565ff" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M26 14l-2 16 4 14 14 1"/><path d="M24 30l12 9 12-2"/><path d="M42 45l2 12"/></g><g fill="#ffc53d" stroke="#0a2a6b" stroke-width="2"><circle cx="26" cy="14" r="4.5"/><circle cx="24" cy="30" r="4"/><circle cx="36" cy="39" r="4"/><circle cx="28" cy="44" r="4"/></g></svg>
         <span class="brand-text"><strong>Ergo AI Desk</strong><small id="brand-tag"></small></span>
       </a>
+      <div id="lang" class="langsw"></div>
       <div id="acct" class="acct"></div>
     </header>
     <div id="guest-banner" class="guest-banner" role="status" hidden></div>
     <nav id="nav" class="nav" aria-label="Navigasi utama"></nav>
     <main id="main" tabindex="-1"></main>
-    <footer class="foot"><small>Skrining awal, bukan diagnosis. Tidak menggantikan evaluasi ergonom atau petugas K3.</small></footer>
+    <footer class="foot"><small data-i18n="">Skrining awal, bukan diagnosis. Tidak menggantikan evaluasi ergonom atau petugas K3.</small></footer>
   </div>
   <noscript><p style="padding:1rem">Ergo AI Desk membutuhkan JavaScript.</p></noscript>
   <script type="module" src="js/main.js"></script>

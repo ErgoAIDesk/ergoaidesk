@@ -1,12 +1,37 @@
 // Helper DOM kecil: pembuat elemen aman (tanpa innerHTML dari data pengguna), ikon, toast, dialog.
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+import { tr, trHtml, onLangChange, getLang } from "../i18n/index.js";
+
+// Atribut yang berisi teks bagi pengguna: diterjemahkan, dan teks sumbernya disimpan agar bisa diterjemahkan ulang.
+const TXT_ATTRS = new Set(["title", "aria-label", "placeholder", "alt", "aria-description"]);
+/** Setel teks sebuah elemen (terjemahan mengikuti bahasa aktif; sumber disimpan untuk pergantian bahasa). */
+export function setText(el, s) { el.textContent = s; }
+/** Setel atribut teks (title/aria-label/...) dengan terjemahan. */
+export function setAttr(el, name, s) { (el._srcAttrs ||= {})[name] = s; el.setAttribute(name, tr(s)); }
+
+// Semua penugasan `el.textContent = "..."` otomatis diterjemahkan dan sumbernya diingat (untuk pergantian bahasa langsung).
+{
+  const d = typeof Node === "undefined" ? null : Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+  if (d && d.set && !Node.prototype._i18nPatched) {
+    Object.defineProperty(Node.prototype, "textContent", {
+      configurable: true, enumerable: d.enumerable, get: d.get,
+      set(v) {
+        if (this.nodeType === 1 && typeof v === "string" && v) { const o = tr(v); d.set.call(this, o); this._srcText = v; this._srcOut = o; }
+        else { d.set.call(this, v); if (this._srcText != null) { this._srcText = null; } }
+      }
+    });
+    Node.prototype._i18nPatched = true;
+  }
+}
+
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k === "class") el.className = v;
-    else if (k === "html") el.innerHTML = v;            // hanya untuk konten statis tepercaya
+    else if (k === "html") { el._srcHtml = v; el.innerHTML = trHtml(v); }            // hanya untuk konten statis tepercaya
+    else if (TXT_ATTRS.has(k) && typeof v === "string") setAttr(el, k, v);
     else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
     else if (k === "dataset") Object.assign(el.dataset, v);
     else if (v === true) el.setAttribute(k, "");
@@ -14,10 +39,34 @@ export function h(tag, attrs = {}, ...kids) {
   }
   for (const kid of kids.flat()) {
     if (kid == null || kid === false) continue;
-    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    if (kid.nodeType) { el.append(kid); continue; }
+    const src = String(kid), node = document.createTextNode(tr(src)); node._src = src; el.append(node);
   }
   return el;
 }
+
+/** Terjemahkan ulang seluruh DOM yang dibuat lewat h()/setText()/setAttr() ke bahasa aktif, tanpa membangun ulang halaman. */
+export function retranslateDom(root = document.body) {
+  const walk = (el) => {
+    if (el._srcAttrs) for (const [n, src] of Object.entries(el._srcAttrs)) el.setAttribute(n, tr(src));
+    if (el._srcHtml != null) el.innerHTML = trHtml(el._srcHtml);
+    else if (el._srcText != null && el.childNodes.length === 1 && el.firstChild.nodeType === 3 && el.firstChild.nodeValue === el._srcOut) {
+      el._srcOut = tr(el._srcText); el.firstChild.nodeValue = el._srcOut; return;
+    }
+    for (const c of [...el.childNodes]) {
+      if (c.nodeType === 3) { if (c._src != null) c.nodeValue = tr(c._src); }
+      else if (c.nodeType === 1) walk(c);
+    }
+  };
+  walk(root);
+  if (root === document.body) { document.querySelectorAll("[data-i18n]").forEach(statik); }
+}
+/** Teks statis dari index.html: sumber disimpan di data-i18n. */
+export function statik(el) {
+  if (el.dataset.i18n === "") el.dataset.i18n = el.textContent;
+  el.textContent = tr(el.dataset.i18n);
+}
+export { onLangChange };
 
 const ICONS = {
   home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
@@ -52,7 +101,7 @@ let toastTimer;
 export function toast(msg, kind = "info") {
   let box = document.getElementById("toast");
   if (!box) { box = h("div", { id: "toast", role: "status", "aria-live": "polite" }); document.body.append(box); }
-  box.className = `toast show ${kind}`; box.textContent = msg;
+  box.className = `toast show ${kind}`; box.textContent = tr(msg);
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.className = "toast"; }, 4200);
 }
 
@@ -81,5 +130,5 @@ export function modal({ title, body, actions = [], onClose, wide = false }) {
 }
 
 export const fmtDate = (iso) => {
-  try { return new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; }
+  try { return new Date(iso).toLocaleString(getLang() === "en" ? "en-GB" : "id-ID", { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; }
 };

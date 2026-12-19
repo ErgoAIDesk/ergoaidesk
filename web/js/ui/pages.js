@@ -1,6 +1,7 @@
 // Halaman: Beranda, Riwayat, Edukasi, Profil, Privasi.
 import { h, icon, toast, modal, fmtDate } from "./dom.js";
-import { t, LANGS, setLang } from "../i18n/index.js";
+import { t, LANGS } from "../i18n/index.js";
+import { changeLang } from "../i18n/switch.js";
 import { EDUCATION } from "../content/education.js";
 import { THRESHOLDS, SOURCES } from "../analysis/thresholds.js";
 import { listHistory, deleteResult, clearHistory, getSettings, setSettings, getToken, revokeConsent, getConsent, saveResult } from "../store.js";
@@ -45,16 +46,7 @@ export function HomeView() {
     h("div", { class: "card" }, h("h2", { class: "h3" }, "Cara kerja"), h("ol", { class: "steps" }, steps.map(([n, a, b]) => h("li", {}, h("span", { class: "step-n", "aria-hidden": "true" }, n), h("div", {}, h("strong", {}, a), h("p", { class: "muted" }, b)))))),
     h("div", { class: "card" }, h("h2", { class: "h3" }, "Yang dianalisis dan seberapa dapat dipercaya"), h("ul", { class: "analyzed" }, analyzed.map(([a, b]) => h("li", {}, h("strong", {}, a), h("span", { class: "muted" }, ` — ${b}`))))),
     h("div", { class: "card warn-card" }, h("h2", { class: "h3" }, "Batasan analisis"), h("p", {}, t("disclaimer")))
-  ), destroy() { hero3d.destroy(); io?.disconnect(); } };
-  // animasi muncul saat digulir (tanpa JS atau dengan gerak dikurangi: langsung tampil)
-  let io = null;
-  const targets = [...home.el.querySelectorAll(".grid3 .card, .home > .card")];
-  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reduce && typeof IntersectionObserver === "function") {
-    targets.forEach((el, i) => { el.classList.add("reveal"); el.style.transitionDelay = `${(i % 3) * 80}ms`; });
-    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
-    queueMicrotask(() => targets.forEach((el) => io.observe(el)));
-  }
+  ), destroy() { hero3d.destroy(); } };
   return home;
 }
 /* ------------------------------ Riwayat ------------------------------ */
@@ -173,7 +165,7 @@ export function ProfileView(app) {
       h("div", { class: "card" }, h("h2", { class: "h3" }, "Akun"), accountBox()),
       h("div", { class: "card" }, h("h2", { class: "h3" }, "Tampilan dan bahasa"),
         h("div", { class: "grid2" },
-          sel("Bahasa", LANGS, s.lang, (v) => { setSettings({ lang: v }); setLang(v); app.rerender(); }),
+          sel("Bahasa", LANGS, s.lang, (v) => { changeLang(v); }),
           sel("Tema", [["system", "Ikuti perangkat"], ["light", "Terang"], ["dark", "Gelap"]], s.theme, (v) => { setSettings({ theme: v }); app.applyTheme(); render(); }),
           sel("Ketelitian model", [["0", "Ringan (lebih cepat)"], ["1", "Standar (lebih akurat)"]], String(s.complexity), (v) => { setSettings({ complexity: Number(v) }); render(); }))),
       h("div", { class: "card" }, h("h2", { class: "h3" }, "Pengaturan data"),

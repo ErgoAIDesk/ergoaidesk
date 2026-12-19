@@ -1,6 +1,7 @@
 // Model 3D interaktif pekerja duduk untuk beranda. Tanpa pustaka: proyeksi perspektif sendiri di kanvas 2D.
 // Ini ILUSTRASI, bukan hasil analisis. Status per sudut memakai rentang awal yang sama dengan aplikasi (THRESHOLDS,
 // belum ditinjau ahli). Sumbu dunia (cm): x = arah depan/monitor, y = atas, z = kiri-kanan.
+import { tr } from "../i18n/index.js";
 import { THRESHOLDS } from "../analysis/thresholds.js";
 import { h } from "./dom.js";
 
@@ -177,7 +178,7 @@ export function Hero3D() {
     ctx.font = `700 ${fs}px system-ui,sans-serif`; ctx.textBaseline = "middle";
     const boxes = labels.map(([id, pt]) => {
       const q = proj(pt), status = statusOf(id, st.p[id]);
-      const text = `${POSE_LABELS[id]} ${Math.round(st.p[id])}° ${status === "sesuai" ? "✓" : "!"}`;
+      const text = `${tr(POSE_LABELS[id])} ${Math.round(st.p[id])}° ${status === "sesuai" ? "✓" : "!"}`;
       const tw = ctx.measureText(text).width + 14;
       return { q, text, tw, col: STATUS_COL[status], bx: q.x + (id === "neck" || id === "trunk" ? -tw - 12 : 14), by: q.y - (id === "hip" ? -16 : 14) };
     }).sort((u, v) => u.by - v.by);
