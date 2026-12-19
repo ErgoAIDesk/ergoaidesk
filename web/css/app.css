@@ -322,3 +322,5 @@ body.scrolled .brand svg{transform:scale(.9)} .brand svg{transition:transform .2
 @media (max-width:520px){.langsw{margin-right:.2rem;padding:2px}.lang-btn{padding:.36rem .5rem;font-size:.72rem;min-height:28px}.topbar{gap:.35rem;padding-left:.6rem;padding-right:.6rem}.brand-text strong{font-size:.92rem}.brand svg{width:30px;height:30px}.topbar .btn.ghost.sm{padding:.25rem .5rem;font-size:.78rem}}
 @media (max-width:520px){.acct-chip{max-width:24vw}.acct-chip.guest{max-width:none}.acct{gap:.25rem;flex:0 1 auto}.brand{min-width:0}.brand-text{min-width:0}}
 .h3d-chip[aria-pressed="true"]:not(.alt){color:#0a46c8!important}
+:root[data-theme="dark"] .btn.primary{background:linear-gradient(135deg,#6bb0ff,#52d4ff);color:#04122e;box-shadow:0 6px 18px rgba(80,180,255,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .btn.primary{background:linear-gradient(135deg,#6bb0ff,#52d4ff);color:#04122e;box-shadow:0 6px 18px rgba(80,180,255,.35)}}
